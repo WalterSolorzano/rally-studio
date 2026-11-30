@@ -184,4 +184,6 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   `crear(9)` lanza `ValueError`, `crear(2)` no excede 2 concurrentes.
 - **2026-11-29 — `packaging/capas.json`.** Manifiesto core/extensiones/experimental. Blender,
   Vox y Chatterbox quedan en `extensiones`, nunca en `core`; `brain/corpus` va en `descarga_diferida`.
+- **2026-11-29 — `scripts/install_extension.py`.** Instala una extensión del manifiesto; extensión
+  desconocida o descarga fallida → `ok=False` sin tocar el CORE. `--dry-run` por defecto, `--si` real.
 
