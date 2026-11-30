@@ -165,4 +165,7 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
 - **2026-11-29 — `scripts/pivote.py`.** Pivote limpio: `snapshot()` copia el brief a
   `audit/pivots/<sello>_brief.json` sin sobrescribir; `reiniciar_compuertas()` pone los `has_*`
   en `False` conservando el histórico. Modo dual (`brief_alt.json`) aborta con `ValueError`.
+- **2026-11-29 — `scripts/llm_log.py`.** Una línea JSON por llamada en `audit/llm_calls.jsonl`
+  (append + fsync). Guarda `prompt_hash` (sha256 a 16), nunca el prompt. Costo con
+  `TARIFA_USD_POR_MILLON` inyectable.
 
