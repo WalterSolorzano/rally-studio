@@ -44,6 +44,31 @@ def _base_minuscula(token: str) -> str:
     return os.path.basename(str(token)).strip().strip('"').lower()
 
 
+RAM_ALERTA = 85.0
+PID_SISTEMA_MAX = 100
+
+
+def puede_por_ram(porcentaje: float) -> tuple[bool, str]:
+    """Rechaza una tarea pesada si la RAM ya esta en el umbral (85 %)."""
+    if porcentaje >= RAM_ALERTA:
+        return False, (
+            f"[GUARD] BLOQUEADO: RAM al {porcentaje:.1f}% (umbral {RAM_ALERTA:.0f}%). "
+            "Cierra procesos o espera antes de lanzar trabajo pesado."
+        )
+    return True, ""
+
+
+def puede_matar(pid: int) -> bool:
+    """Un PID de sistema (< 100) o inexistente jamas se mata: seria un reutilizado."""
+    if not isinstance(pid, int) or pid <= PID_SISTEMA_MAX:
+        return False
+    try:
+        import psutil  # type: ignore
+        return psutil.pid_exists(pid)
+    except Exception:
+        return False
+
+
 def main() -> None:
     argv = sys.argv[1:]
     # modo --str: el hook pasa la frase del comando completa (un solo token)

@@ -176,4 +176,8 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
 - **2026-11-29 — `scripts/llm_reporte.py`.** Reporte diario (tokens, costo, desglose por agente,
   fallos por rate limit) desde `audit/llm_calls.jsonl`; escribe `audit/llm_resumen_hoy.json`.
   Archivo ausente o fecha sin datos → ceros, exit 0.
+- **2026-11-29 — guardas auditadas.** `render_watch.py`: RAM aviso 85 %, pánico 92 %,
+  render máx 20 min; `gpu_lock.py`: TTL 25 min, robo por prioridad tras 5 min, slots gpu/cpu/ram=1.
+  `heavy_guard.py` gana `puede_por_ram()` (rechaza ≥85 %) y `puede_matar()` (PID < 100 o inexistente
+  nunca se mata). `gpu_lock.py` no se modificó (< 50 líneas en otros archivos).
 
