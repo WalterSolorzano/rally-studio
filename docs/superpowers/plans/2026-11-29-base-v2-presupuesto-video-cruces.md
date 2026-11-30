@@ -1,4 +1,4 @@
-# Plan de Construcción de Base v2 — Presupuesto Real, Video UI Publicitario y Cruces Verificados
+﻿# Plan de Construcción de Base v2 — Presupuesto Real, Video UI Publicitario y Cruces Verificados
 
 > **Para agentes ejecutores:** SUB-SKILL REQUERIDA: `superpowers:subagent-driven-development` (recomendado) o `superpowers:executing-plans`. Pasos con checkbox (`- [ ]`).
 
@@ -206,9 +206,9 @@
 - Leer: `skills/modelo-3d-blender/`, `scripts/render_watch.py`, `design/recetas/` (bisel, esfera, capas, planos, anillo, halo), `probar_responsive.py`
 - Crear: `docs/video-ui-capacidades.md`
 
-- [ ] **Paso 1:** Inventariar qué ya produce render hermoso hoy: tiers de calidad del skill 3D, recetas CSS 3D-lite existentes, capturas responsive 390×844 y 1440×900.
-- [ ] **Paso 2:** Decidir y anotar: ¿el video se compone con (a) renders Blender del dispositivo + pantallas reales capturadas con Playwright, o (b) solo Playwright con efectos? La opción (a) da la calidad publicitaria pedida (device 3D hermoso con la UI real dentro); la (b) es más barata. **Recomendación: (a) para pieza final, (b) para preview rápido.** Confirmar con el dueño vía §4 si hay duda de costo de GPU.
-- [ ] **Paso 3:** Commit `docs: capacidades de render existentes para video ui`.
+- [x] **Paso 1:** Inventariar qué ya produce render hermoso hoy: tiers de calidad del skill 3D, recetas CSS 3D-lite existentes, capturas responsive 390×844 y 1440×900.
+- [x] **Paso 2:** Decidir y anotar: ¿el video se compone con (a) renders Blender del dispositivo + pantallas reales capturadas con Playwright, o (b) solo Playwright con efectos? La opción (a) da la calidad publicitaria pedida (device 3D hermoso con la UI real dentro); la (b) es más barata. **Recomendación: (a) para pieza final, (b) para preview rápido.** Confirmar con el dueño vía §4 si hay duda de costo de GPU.
+- [x] **Paso 3:** Commit `docs: capacidades de render existentes para video ui`.
 
 ### Tarea 3.2: Guion de recorrido (`shots/recorrido_ui.yaml` → shotlist)
 
@@ -221,10 +221,10 @@
 - Plantillas base por tipo de solución: `app-movil` (teléfono 3D que rota, zoom a la pantalla, taps con ripple), `web-app` (marco de navegador, cursor visible, clicks en elementos reales), `landing` (scroll cinemático con parallax — el único caso donde scroll es aceptable, y con movimiento de cámara, no plano).
 - Duración total ≤ 120 s validada contra el shotlist ANTES de renderizar.
 
-- [ ] **Paso 1 (test):** recorrido de ejemplo suma ≤120 s; si excede, falla en el contrato, no después del render.
-- [ ] **Paso 2 (test):** cada shot referencia una pantalla que existe (`gen_site.py --tipo` la puede producir) — nada de pantallas fantasma.
-- [ ] **Paso 3 (test):** recorrido con `zoom_in` + `click` + `orbit_3d` produce shotlist con esas acciones preservadas (no se aplanan a scroll).
-- [ ] **Paso 4:** Commit `feat: contrato de recorrido ui con shots y transiciones`.
+- [x] **Paso 1 (test):** recorrido de ejemplo suma ≤120 s; si excede, falla en el contrato, no después del render.
+- [x] **Paso 2 (test):** cada shot referencia una pantalla que existe (`gen_site.py --tipo` la puede producir) — nada de pantallas fantasma.
+- [x] **Paso 3 (test):** recorrido con `zoom_in` + `click` + `orbit_3d` produce shotlist con esas acciones preservadas (no se aplanan a scroll).
+- [x] **Paso 4:** Commit `feat: contrato de recorrido ui con shots y transiciones`.
 
 ### Tarea 3.3: Capturador de pantalla real (`scripts/video_captura.py`)
 
@@ -236,11 +236,11 @@
 - Cursor visible y clicks resaltados en escritorio (Playwright trae cursor en grabación; si no alcanza, overlay CSS de un punto de click inyectado — decidir en implementación, anotar en bitácora).
 - Cada shot produce `audit/video_ui/shots/NN.<accion>.{mp4,png}` — en `audit/`, aislado, no contamina el entregable hasta la composición final.
 
-- [ ] **Paso 1 (test):** recorrido de 3 shots contra el sitio local de fixture produce 3 archivos + 3 capturas; duración de cada uno coincide ±20 % con el contrato.
-- [ ] **Paso 2 (test):** shot con `click` produce frames donde la interacción ocurrió (la captura clave no es idéntica al frame anterior al click).
-- [ ] **Paso 3 (test):** fallo del servidor local → error controlado, sin archivos corruptos a medias.
-- [ ] **Paso 4:** Implementar. NO tocar `rally_service.py`: el capturador levanta su propio servidor de fixtures o consume el existente solo-lectura.
-- [ ] **Paso 5:** Commit `feat: capturador de recorrido ui real con playwright`.
+- [x] **Paso 1 (test):** recorrido de 3 shots contra el sitio local de fixture produce 3 archivos + 3 capturas; duración de cada uno coincide ±20 % con el contrato.
+- [x] **Paso 2 (test):** shot con `click` produce frames donde la interacción ocurrió (la captura clave no es idéntica al frame anterior al click).
+- [x] **Paso 3 (test):** fallo del servidor local → error controlado, sin archivos corruptos a medias.
+- [x] **Paso 4:** Implementar. NO tocar `rally_service.py`: el capturador levanta su propio servidor de fixtures o consume el existente solo-lectura.
+- [x] **Paso 5:** Commit `feat: capturador de recorrido ui real con playwright`.
 
 ### Tarea 3.4: Escena 3D del dispositivo (`scripts/video_escena3d.py`)
 
@@ -252,11 +252,11 @@
 - `componer_escena(tipo, capturas, salida)` — monta el dispositivo 3D (teléfono o monitor, malla simple con materiales de la ficha del proyecto) y mapea las capturas reales de 3.3 como textura de pantalla; cámara con orbit suave + zoom in al momento del click; iluminación de estudio (3 puntos), fondo con la paleta aprobada del proyecto (`brand/palette.json` del proyecto, NO del motor — regla de frontera).
 - Todo render pasa por `gpu_lock` (un proceso a la vez) y respeta el techo de 20 min de `render_watch.py`.
 
-- [ ] **Paso 1 (test):** con capturas de fixture produce un mp4 válido (ffprobe lo lee, duración > 0).
-- [ ] **Paso 2 (test):** la escena NO contiene hex del motor — pasa `verificar_frontera.py` sobre los assets generados del proyecto.
-- [ ] **Paso 3 (test):** dos llamadas concurrentes a `componer_escena` no colisionan: la segunda espera el lock (verificar con el lock existente, sin modificarlo).
-- [ ] **Paso 4:** Implementar con headless Blender (ya autorizado en el MCP). Si el skill 3D existente tiene helpers de escena, REUTILIZARLOS (inventariado en 3.1).
-- [ ] **Paso 5:** Commit `feat: escena 3d del dispositivo con pantalla real`.
+- [x] **Paso 1 (test):** con capturas de fixture produce un mp4 válido (ffprobe lo lee, duración > 0).
+- [x] **Paso 2 (test):** la escena NO contiene hex del motor — pasa `verificar_frontera.py` sobre los assets generados del proyecto.
+- [x] **Paso 3 (test):** dos llamadas concurrentes a `componer_escena` no colisionan: la segunda espera el lock (verificar con el lock existente, sin modificarlo).
+- [x] **Paso 4:** Implementar con headless Blender (ya autorizado en el MCP). Si el skill 3D existente tiene helpers de escena, REUTILIZARLOS (inventariado en 3.1).
+- [x] **Paso 5:** Commit `feat: escena 3d del dispositivo con pantalla real`.
 
 ### Tarea 3.5: Composición final (`scripts/video_ui.py`)
 
@@ -269,11 +269,11 @@
 - Validación final obligatoria: `ffprobe` ≤ 120 s; si excede, el montaje falla ANTES de escribir el entregable.
 - El entregable final va a la carpeta de entregables del proyecto; los intermedios quedan en `audit/video_ui/`.
 
-- [ ] **Paso 1 (test):** montaje de fixture produce mp4 ≤120 s con resolución declarada; ffprobe lo valida.
-- [ ] **Paso 2 (test):** shotlist que suma 130 s → fallo preventivo, no se renderiza nada.
-- [ ] **Paso 3 (test):** `check-todo` sigue verde con el video generado (no rompe frontera: el video usa la paleta del proyecto).
-- [ ] **Paso 4:** Implementar + enganchar `python arsenal.py video-ui`.
-- [ ] **Paso 5:** Commit `feat: montaje final del video ui con validacion de duracion`.
+- [x] **Paso 1 (test):** montaje de fixture produce mp4 ≤120 s con resolución declarada; ffprobe lo valida.
+- [x] **Paso 2 (test):** shotlist que suma 130 s → fallo preventivo, no se renderiza nada.
+- [x] **Paso 3 (test):** `check-todo` sigue verde con el video generado (no rompe frontera: el video usa la paleta del proyecto).
+- [x] **Paso 4:** Implementar + enganchar `python arsenal.py video-ui`.
+- [x] **Paso 5:** Commit `feat: montaje final del video ui con validacion de duracion`.
 
 ---
 
