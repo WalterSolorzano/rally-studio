@@ -162,6 +162,61 @@ def cargar_shots(dir_shots: Path | None = None, bom_path: Path | None = None) ->
     return filas, errores
 
 
+VISTAS_VALIDAS = {"app-movil", "web-app", "landing"}
+ACCIONES_VALIDAS = {"zoom_in", "click", "type", "swipe", "orbit_3d", "reveal"}
+TRANSICIONES_VALIDAS = {"cut", "fade", "push", "zoom_through"}
+RECORRIDO_UI = DIR_SHOTS / "recorrido_ui.yaml"
+TOTAL_MAX_MS = 120_000
+
+
+def cargar_recorrido_ui(ruta: Path | None = None) -> tuple[list[dict], list[str]]:
+    """Lee el contrato de recorrido UI y valida. Devuelve (shots, errores).
+
+    Cada shot declara: tipo_vista (pantalla que gen_site puede producir),
+    accion (zoom_in|click|type|swipe|orbit_3d|reveal), selector u objetivo_3d,
+    duracion_ms y transicion. La suma de duracion_ms no puede pasar 120 s.
+    """
+    if ruta is None:
+        ruta = RECORRIDO_UI
+    errores: list[str] = []
+    if not ruta.exists():
+        return [], [f"{ruta.name}: no existe el contrato de recorrido"]
+    try:
+        datos = _cargar_yaml(ruta) or {}
+    except Exception as e:  # noqa: BLE001
+        return [], [f"{ruta.name}: YAML ilegible ({e})"]
+    shots = datos.get("shots", []) if isinstance(datos, dict) else datos
+    if not isinstance(shots, list):
+        return [], [f"{ruta.name}: 'shots' debe ser una lista"]
+    total = 0
+    for i, s in enumerate(shots, 1):
+        if not isinstance(s, dict):
+            errores.append(f"shot {i}: no es un mapa")
+            continue
+        vista = str(s.get("tipo_vista", "")).strip()
+        if vista not in VISTAS_VALIDAS:
+            errores.append(f"shot {i}: tipo_vista '{vista}' invalido ({sorted(VISTAS_VALIDAS)})")
+        accion = str(s.get("accion", "")).strip()
+        if accion not in ACCIONES_VALIDAS:
+            errores.append(f"shot {i}: accion '{accion}' invalida ({sorted(ACCIONES_VALIDAS)})")
+        trans = str(s.get("transicion", "")).strip()
+        if trans not in TRANSICIONES_VALIDAS:
+            errores.append(f"shot {i}: transicion '{trans}' invalida ({sorted(TRANSICIONES_VALIDAS)})")
+        if not str(s.get("selector", "")).strip() and not str(s.get("objetivo_3d", "")).strip():
+            errores.append(f"shot {i}: falta selector u objetivo_3d")
+        try:
+            dur = int(s.get("duracion_ms", 0) or 0)
+        except (TypeError, ValueError):
+            dur = 0
+            errores.append(f"shot {i}: duracion_ms no es entero")
+        if dur <= 0:
+            errores.append(f"shot {i}: duracion_ms debe ser > 0")
+        total += dur
+    if total > TOTAL_MAX_MS:
+        errores.append(f"recorrido suma {total} ms > {TOTAL_MAX_MS} ms (120 s)")
+    return shots, errores
+
+
 def compilar() -> int:
     filas, errores = cargar_shots()
     if errores:

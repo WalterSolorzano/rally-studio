@@ -1,0 +1,54 @@
+# Contrato de recorrido UI para el video publicitario (plan base v2, Tarea 3.2).
+#
+# Cada shot declara:
+#   tipo_vista  app-movil | web-app | landing   (pantalla que gen_site puede producir)
+#   accion      zoom_in | click | type | swipe | orbit_3d | reveal
+#   selector    (web) o objetivo_3d (3D)
+#   duracion_ms entero > 0
+#   transicion  cut | fade | push | zoom_through
+#
+# La suma de duracion_ms no puede pasar 120 s: se valida en el contrato,
+# antes de renderizar nada (build_shotlist.cargar_recorrido_ui).
+
+shots:
+  - tipo_vista: app-movil
+    accion: orbit_3d
+    objetivo_3d: telefono
+    duracion_ms: 9000
+    transicion: fade
+
+  - tipo_vista: app-movil
+    accion: zoom_in
+    selector: "#pantalla-inicio"
+    duracion_ms: 6000
+    transicion: zoom_through
+
+  - tipo_vista: app-movil
+    accion: click
+    selector: "#boton-empezar"
+    duracion_ms: 3000
+    transicion: cut
+
+  - tipo_vista: app-movil
+    accion: type
+    selector: "#buscador"
+    duracion_ms: 5000
+    transicion: fade
+
+  - tipo_vista: app-movil
+    accion: swipe
+    selector: "#lista-resultados"
+    duracion_ms: 5000
+    transicion: push
+
+  - tipo_vista: app-movil
+    accion: click
+    selector: "#ficha-detalle"
+    duracion_ms: 4000
+    transicion: cut
+
+  - tipo_vista: app-movil
+    accion: reveal
+    selector: "#accion-confirmada"
+    duracion_ms: 6000
+    transicion: zoom_through
