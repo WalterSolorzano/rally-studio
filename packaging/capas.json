@@ -29,6 +29,12 @@
     ],
     "traduccion": [
       {"ruta": "models/translation", "tamano_mb": 1200, "red": true}
+    ],
+    "navegador": [
+      {"tipo": "pip", "ruta": "pip:playwright", "tamano_mb": 40, "red": true},
+      {"tipo": "binarios", "ruta": "playwright:chromium", "tamano_mb": 300, "red": true},
+      {"tipo": "mcp", "ruta": "mcp:browser", "tamano_mb": 1, "red": false},
+      {"tipo": "verificacion", "ruta": "verificacion:file", "tamano_mb": 0, "red": false}
     ]
   },
   "experimental": [
