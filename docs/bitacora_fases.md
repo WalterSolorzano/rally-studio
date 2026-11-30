@@ -207,4 +207,17 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   smoke 6/6, `pytest tests -q` = 1064 passed, `check-todo` con las 4 REVISAR esperadas de repo
   vacío y PASA en producto/identidad/frontera/diseño, `salud.py` = CON_ADVERTENCIAS,
   `ronda.py --todas` = 0 P0, `llm_reporte.py` en ceros, `git status` sin cambios ajenos al plan.
+- **2026-11-29 — Base v2, tarea 0.1 (inventario).** Leído el código real: Playwright ya corre
+  en `probar_responsive.py` (no es nuevo), y ningún script adquiere precios hoy — el precio lo
+  inventa el agente al llenar `budget.json`, no un `fetch`. `skills/presupuesto` ya exige
+  navegador y evidencia pero ningún script lo verifica. Rutas del plan corregidas: viven bajo
+  `scripts/` y la skill es `skills/presupuesto`. Detalle en `docs/inventario-base-v2.md`.
+- **2026-11-29 — Base v2, tarea 0.2 (cruces).** Mapa de cruces en `docs/cruces-mapa.md`, cubierto
+  por `tests/test_cruces_mapa.py`. Huecos para Fase 4: BOM↔presupuesto, materiales 3D↔presupuesto,
+  tipo de solución↔sitio↔recorrido. Parciales: cifras de presupuesto↔entregables (hoy se ignoran)
+  y claims con URL↔dossier.
+- **2026-11-29 — Base v2, tarea 0.3 (reproducción).** `fetch` sobre página dinámica devuelve el
+  armazón del SPA sin precios (2058 bytes), el navegador real sí ve `$10.90…`; el agente estima y
+  el precio inventado queda en `budget.json`, que `validate_budget.py` no detecta. Baseline en
+  `docs/reproduccion-fetch-inventa.md`.
 
