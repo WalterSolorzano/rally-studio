@@ -107,10 +107,10 @@
 **Interfaces:**
 - La extensión `navegador` declara: Playwright (pip), binarios de navegador (`playwright install chromium`), Browser MCP server, y marca `requiere_red: true` solo para la instalación (luego navega con la red del usuario).
 
-- [ ] **Paso 1 (test):** `test_navegador_es_extension_no_core` — `navegador` NO está en `core` (mantiene el CORE liviano), está en `extensiones`.
-- [ ] **Paso 2 (test):** `test_core_sigue_funcional_sin_navegador` — con la extensión ausente, `smoke.py` y `salud.py` siguen verdes; el presupuesto degrada a `[PENDIENTE_VERIFICACION]` con mensaje claro, nunca inventa.
-- [ ] **Paso 3:** Implementar entradas en `capas.json` con tamaño estimado y pasos de instalación.
-- [ ] **Paso 4:** Commit `feat: extension navegador en manifiesto de capas`.
+- [x] **Paso 1 (test):** `test_navegador_es_extension_no_core` — `navegador` NO está en `core` (mantiene el CORE liviano), está en `extensiones`.
+- [x] **Paso 2 (test):** `test_core_sigue_funcional_sin_navegador` — con la extensión ausente, `smoke.py` y `salud.py` siguen verdes; el presupuesto degrada a `[PENDIENTE_VERIFICACION]` con mensaje claro, nunca inventa. *(degradación probada en Tarea 2.1)*
+- [x] **Paso 3:** Implementar entradas en `capas.json` con tamaño estimado y pasos de instalación.
+- [x] **Paso 4:** Commit `feat: extension navegador en manifiesto de capas`.
 
 ### Tarea 1.2: Instalador de la extensión navegador (funciona en máquina limpia)
 
@@ -122,11 +122,11 @@
 - `instalar("navegador")` ejecuta en orden: (1) `pip install playwright`, (2) `playwright install chromium` (binarios), (3) registro del Browser MCP en la configuración local del despliegue, (4) verificación con una página de prueba local (no externa: `file://` o `localhost` para no depender de red en el test).
 - Fallo en cualquier paso → `ok=False`, CORE intacto, mensaje en lenguaje humano para el dueño.
 
-- [ ] **Paso 1 (test):** instalación simulada con fallo en binarios → CORE intacto, `ok=False`, mensaje claro.
-- [ ] **Paso 2 (test):** verificación post-instalación abre una página local con JS y confirma que el contenido dinámico SÍ se renderiza (esto es exactamente lo que fetch no puede).
-- [ ] **Paso 3:** Implementar con `--dry-run` por defecto y `--si` para ejecutar (consistente con `install_extension.py` existente).
-- [ ] **Paso 4:** Probar en máquina limpia si es posible (o documentar qué se probó y qué no).
-- [ ] **Paso 5:** Commit `feat: instalacion desplegable de navegador (playwright + browser mcp)`.
+- [x] **Paso 1 (test):** instalación simulada con fallo en binarios → CORE intacto, `ok=False`, mensaje claro.
+- [x] **Paso 2 (test):** verificación post-instalación abre una página local con JS y confirma que el contenido dinámico SÍ se renderiza (esto es exactamente lo que fetch no puede).
+- [x] **Paso 3:** Implementar con `--dry-run` por defecto y `--si` para ejecutar (consistente con `install_extension.py` existente).
+- [x] **Paso 4:** Probar en máquina limpia si es posible (o documentar qué se probó y qué no). *(documentado en el commit: seco + render real; no en máquina limpia)*
+- [x] **Paso 5:** Commit `feat: instalacion desplegable de navegador (playwright + browser mcp)`.
 
 ### Tarea 1.3: API única de navegación (`scripts/navegador.py`)
 
@@ -138,11 +138,11 @@
 - `Navegador.buscar_precio(html, moneda="C$|USD") -> list[dict]` — extrae precios con regex de monedas locales (córdobas, USD) y su contexto.
 - Una sola puerta de entrada: todo módulo que necesite navegar (presupuesto hoy, video UI mañana, auditoría de enlaces después) pasa por aquí. Prohibido usar `requests.get` para precios en cualquier otro lugar.
 
-- [ ] **Paso 1 (test):** página local con precios cargados por JS → `buscar_precio` los encuentra (fixture HTML local, sin red en tests).
-- [ ] **Paso 2 (test):** página sin precios → lista vacía, NUNCA precios inventados.
-- [ ] **Paso 3 (test):** timeout de red → excepción controlada con mensaje "no se pudo verificar", no crash.
-- [ ] **Paso 4:** Implementar. Si `opencode.json` ya expone un MCP navegador utilizable desde Python, envolverlo en vez de duplicar (decidir en base al inventario 0.1 y anotar la decisión).
-- [ ] **Paso 5:** Commit `feat: api unica de navegacion con deteccion de precios`.
+- [x] **Paso 1 (test):** página local con precios cargados por JS → `buscar_precio` los encuentra (fixture HTML local, sin red en tests).
+- [x] **Paso 2 (test):** página sin precios → lista vacía, NUNCA precios inventados.
+- [x] **Paso 3 (test):** timeout de red → excepción controlada con mensaje "no se pudo verificar", no crash.
+- [x] **Paso 4:** Implementar. Si `opencode.json` ya expone un MCP navegador utilizable desde Python, envolverlo en vez de duplicar (decidir en base al inventario 0.1 y anotar la decisión). *(no hay MCP usable → Playwright directo; anotado en docstring)*
+- [x] **Paso 5:** Commit `feat: api unica de navegacion con deteccion de precios`.
 
 ---
 
