@@ -196,4 +196,7 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
 - **2026-11-29 — `scripts/bloqueos.py`.** Buzón de preguntas al dueño: máximo 3 opciones,
   recordatorio a 2 h y opción conservadora por defecto a 24 h. `puede_notificar()`: avisos
   08:00–22:59; fuera solo pasa un P0.
+- **2026-11-29 — `scripts/reporte_semanal.py`.** Reporte semanal (commits, hallazgos por
+  severidad, deuda, costo LLM a 6 decimales, tiempo medio de respuesta al dueño) a
+  `docs/reportes/YYYY-WW.md`. Sin `audit/` sale en ceros, sin excepción.
 
