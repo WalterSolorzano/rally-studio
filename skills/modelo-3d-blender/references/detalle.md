@@ -62,6 +62,34 @@ Reglas:
   y pregunta **qué objeto golpea**. Identifica en segundos qué pieza asoma, en vez
   de adivinar por el color del píxel.
 
+## Jerarquía de restricciones antes de modelar
+
+Cuando dos fuentes de medidas se contradicen, no se promedia ni se elige la más
+cómoda. Se ordena así:
+
+1. **Restricción dura**: lo que no puede encogerse (un componente comprado con
+   tamaño real, la boca de una sirena, el diámetro de una batería, la mano que
+   lo va a abrir). Manda.
+2. **Medida de referencia**: medidas de catálogo, cajas IP65 genéricas, planos de
+   proveedor. Son punto de partida para costear, **no** obligación geométrica.
+3. **Conveniencia narrativa**: lo que queda bien en cámara. Se cede primero.
+
+La carcasa se **deriva del contenido**, no al revés: se suman los volúmenes
+reales, se añade holgura (≥0.5 mm pieza móvil, ≥2 mm pared a componente) y de ahí
+sale la envolvente. Si la ficha dice "caja de 158×90×65" pero dentro no cabe la
+sirena, la ficha está mal y se corrige antes de modelar, dejando escrito en la
+ficha qué restricción mandó y qué fuente se descartó.
+
+## Sostenibilidad y costo de materiales (plus de la ficha, no obligatorio)
+
+Para cada material anota si es **reciclado o reciclable**, de **proveedor local**,
+**duradero** (vida útil y resistencia UV/humedad) y su **costo relativo**. Cuando dos
+materiales resuelven lo mismo en cámara, elige el reciclado/local/duradero y **dilo en
+la ficha como argumento de pitch** (economía circular, mantenimiento, repuesto). Un
+modelo con carcasa de ABS reciclado y aluminio recuperado suma; uno con plástico virgen
+importado no resta, pero desaprovecha un punto fácil. Si el material barato arruina la
+lectura en 3 s, gana la lectura: el plus nunca justifica un render ilegible.
+
 ## Cámara, rótulos y HUD
 
 - **Una sola distancia focal por secuencia con rótulos.** Si el HUD se cuelga de
@@ -267,6 +295,10 @@ la skill no explica el flujo. Receta mínima, toda local, sin servicios externos
 
 No hace falta el visor si el modelo solo va al video; sí si la web demo debe mostrar el
 producto y no una foto.
+
+**Peso del GLB (informativo, no bloqueante).** Si el modelo va a la web, apunta a
+< 5 MB; si lo supera, decima texturas a 1K. La calidad manda y el sitio solo se ve en
+el video, así que este límite no vive en `pre_render_check.py` ni falla ningún check.
 
 ## Anexos 3D (bajo demanda)
 

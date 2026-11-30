@@ -457,6 +457,77 @@ def material_coincide_ficha(partidas, ficha):
     return hallazgos
 
 
+def _tabla_materiales(texto):
+    """Materiales declarados en la tabla markdown de una ficha 3D."""
+    materiales = []
+    columna = None
+    for linea in texto.splitlines():
+        celda = linea.strip()
+        if not celda.startswith("|"):
+            columna = None if celda else columna
+            continue
+        celdas = [c.strip() for c in celda.strip("|").split("|")]
+        if columna is None:
+            for i, c in enumerate(celdas):
+                if "material" in c.lower():
+                    columna = i
+                    break
+            continue
+        if columna < len(celdas) and celdas[columna] and not set(celdas[columna]) <= set("-: "):
+            materiales.append(celdas[columna])
+    return materiales
+
+
+def materiales_ficha_3d(partidas, dir_blender=None, dir_shots=None):
+    """El material de una partida debe coincidir con la ficha 3D de su toma."""
+    dir_blender = pathlib.Path(dir_blender or "blender")
+    dir_shots = pathlib.Path(dir_shots or "shots")
+    if not dir_blender.exists():
+        return []
+    hallazgos = []
+    for ficha in sorted(dir_blender.glob("ficha_*.md")):
+        try:
+            texto = ficha.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        materiales = _tabla_materiales(texto)
+        if not materiales:
+            continue
+        shot_id = ficha.stem[len("ficha_"):]
+        asset_id = ""
+        ruta_shot = dir_shots / f"{shot_id}.yaml"
+        if ruta_shot.exists():
+            try:
+                import yaml
+                datos = yaml.safe_load(ruta_shot.read_text(encoding="utf-8")) or {}
+                if isinstance(datos, dict):
+                    asset_id = str(datos.get("asset_id") or "").strip().lower()
+            except Exception:
+                asset_id = ""
+        if not asset_id:
+            m = re.search(r"asset_id\s*[:=]\s*(\S+)", texto)
+            if m:
+                asset_id = m.group(1).strip().lower()
+        limpios = [m.strip().lower() for m in materiales if m.strip()]
+        for p in partidas if isinstance(partidas, list) else []:
+            if not isinstance(p, dict):
+                continue
+            material_p = str(p.get("material") or "").strip().lower()
+            if not material_p:
+                continue
+            if str(p.get("asset_id") or "").strip().lower() != asset_id:
+                continue
+            if any(material_p in m or m in material_p for m in limpios):
+                continue
+            hallazgos.append({
+                "gravedad": "importante",
+                "que": f"la partida '{p.get('element')}' usa '{p.get('material')}' y la "
+                       f"ficha 3D de {shot_id} declara {', '.join(limpios)}",
+                "hacer": "alinea el material de la partida con la ficha 3D",
+            })
+    return hallazgos
+
+
 def claims_sin_url(claims):
     """Cada claim con stat debe traer su URL de respaldo vigente."""
     hallazgos = []
@@ -551,6 +622,7 @@ def main(argv: list[str] | None = None) -> int:
         ficha = _json(pathlib.Path("design/ficha_3d.json"))
         hallazgos += materiales_en_bom(partidas, bom)
         hallazgos += material_coincide_ficha(partidas, ficha)
+        hallazgos += materiales_ficha_3d(partidas)
         for nombre in ("guion", "narracion"):
             ruta = rutas.get(nombre)
             if ruta and ruta.exists() and ruta.suffix.lower() != ".docx":
