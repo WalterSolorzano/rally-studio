@@ -73,7 +73,8 @@ def escanear(budget_path=BUDGET):
 
 
 def main(argv=None):
-    hallazgos = escanear()
+    argv = sys.argv[1:] if argv is None else argv
+    hallazgos = escanear(argv[0] if argv else BUDGET)
     if hallazgos:
         print("PRECIOS SIN FUENTE (rojo):")
         for h in hallazgos:

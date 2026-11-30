@@ -3,7 +3,8 @@
 
 Seis rondas; cada una produce hallazgos sin tocar código. Ronda 1 = verdad
 operativa, 2 = contaminación, 3 = frontera/colores, 4 = fases/compuertas,
-5 = dependencias, 6 = skills que prometen scripts inexistentes.
+5 = dependencias, 6 = skills que prometen scripts inexistentes, 7 = evidencia
+de presupuesto (cero invención de precios).
 """
 from __future__ import annotations
 
@@ -106,6 +107,22 @@ class Rondas:
                               "§3 dependencias", "red_ok=False", "reintentar con red")]
         return []
 
+    def _ronda_7(self, ctx):
+        budget = Path(ctx.get("budget_path") or (RAIZ / "budget" / "budget.json"))
+        try:
+            if str(RAIZ / "checks") not in sys.path:
+                sys.path.insert(0, str(RAIZ / "checks"))
+            import precios_sin_fuente
+            hallazgos = precios_sin_fuente.escanear(budget)
+        except Exception:
+            return []
+        return [_hallazgo(7, "P1", "budget/budget.json", h.get("fila", 0),
+                          "precio sin fuente verificable: regla de cero invencion",
+                          "§2 presupuesto", f"{h.get('element', '?')}: {h.get('motivo', '')}",
+                          "agregar fuente_url + evidencia + verificado=True o marcar "
+                          "[PENDIENTE_VERIFICACION]")
+                for h in hallazgos]
+
     def _ronda_6(self, ctx):
         skills = Path(ctx.get("skills_dir") or (RAIZ / "skills"))
         scripts = Path(ctx.get("scripts_dir") or (RAIZ / "scripts"))
@@ -147,7 +164,7 @@ def escribir_reporte(hallazgos, destino=None, fecha=None) -> Path:
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    numeros = list(range(1, 7)) if "--todas" in argv else [1]
+    numeros = list(range(1, 8)) if "--todas" in argv else [1]
     hallazgos = Rondas().correr(numeros)
     ruta = escribir_reporte(hallazgos)
     p0 = sum(1 for h in hallazgos if h["severidad"] == "P0")
