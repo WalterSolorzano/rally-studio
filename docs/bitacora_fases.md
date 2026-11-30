@@ -235,3 +235,12 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   resisten 10 usuarios (tests/test_llm_queue_concurrente.py, 15 corridas sin fallo); 5.2 no
   hace falta. 5.3 observabilidad por usuario y proyeccion de costo con aviso P1 por el buzon
   cuando el ritmo supera el presupuesto.
+
+- **2026-11-29 — cierre del plan base v2 (presupuesto, video UI, cruces).** 7 fases / 17 tareas.
+  Aceptación: smoke 6/6; pytest tests -q = 1140 passed (0 fallos); check-todo con las 4 REVISAR
+  esperadas de repo vacío y PASA en producto/identidad/frontera/diseno/precios; salud.py =
+  CON_ADVERTENCIAS; ronda --todas = 0 P0 (ronda 7 de evidencia de presupuesto no añade ruido en
+  repo vacío). Reproducción 0.3 re-ejecutada: página con precio cargado por JS → precio real
+  C\,250.00 + evidencia PNG en audit/; partida sin fuente → null + [PENDIENTE_VERIFICACION].
+  Video UI de fixture (zoom_in + click + orbit_3d) = 6.52 s ≤120 s, paleta vacía porque el
+  proyecto aún no aprueba identidad (sin color ajeno).

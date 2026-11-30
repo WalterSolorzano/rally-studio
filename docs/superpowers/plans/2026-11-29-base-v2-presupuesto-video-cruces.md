@@ -350,22 +350,22 @@
 - Modificar: `arsenal.py` (nuevos checks), `scripts/ronda.py` (ronda 2 gana el escáner anti-invento; nueva ronda 7 de evidencia de presupuesto si aplica)
 - Crear: `tests/test_integracion_base_v2.py`
 
-- [ ] **Paso 1 (test):** `check-todo` con presupuesto inventado → rojo. Con pendientes → verde con avisos. Con fuentes → verde.
-- [ ] **Paso 2 (test):** `ronda.py --todas` sobre repo vacío sigue dando solo el P3 informativo (no se vuelve ruidoso con las nuevas rondas).
-- [ ] **Paso 3:** Implementar integración.
-- [ ] **Paso 4:** Commit `feat: integracion de base v2 en check-todo y rondas`.
+- [x] **Paso 1 (test):** `check-todo` con presupuesto inventado → rojo. Con pendientes → verde con avisos. Con fuentes → verde.
+- [x] **Paso 2 (test):** `ronda.py --todas` sobre repo vacío sigue dando solo el P3 informativo (no se vuelve ruidoso con las nuevas rondas).
+- [x] **Paso 3:** Implementar integración.
+- [x] **Paso 4:** Commit `feat: integracion de base v2 en check-todo y rondas`.
 
 ### Tarea 6.2: Verificación final de aceptación
 
-- [ ] `python smoke.py` → **6/6**
-- [ ] `python -m pytest tests -q` → **0 fallos** (≥1064 + todos los nuevos)
-- [ ] `python arsenal.py check-todo` → verde salvo los REVISAR esperados de repo vacío
-- [ ] `python scripts/salud.py` → `CON_ADVERTENCIAS` como máximo (repo vacío), nunca `CRITICO`
-- [ ] `python scripts/ronda.py --todas` → **0 P0**
-- [ ] Reproducción del fallo original (0.3) re-ejecutada: con extensión navegador instalada, el precio real se obtiene y queda evidencia en `audit/`; sin instalar, el campo queda `[PENDIENTE_VERIFICACION]` — **nunca inventado en ambos casos**
-- [ ] Video UI de fixture generado: ≤120 s (ffprobe), con zoom/clicks/orbit visibles en los frames, paleta del proyecto (frontera intacta)
-- [ ] `git status` limpio o solo cambios ajenos documentados
-- [ ] Entrada de cierre en `docs/bitacora_fases.md` con fecha, alcance y resultados
+- [x] `python smoke.py` → **6/6**
+- [x] `python -m pytest tests -q` → **0 fallos** (≥1064 + todos los nuevos)
+- [x] `python arsenal.py check-todo` → verde salvo los REVISAR esperados de repo vacío
+- [x] `python scripts/salud.py` → `CON_ADVERTENCIAS` como máximo (repo vacío), nunca `CRITICO`
+- [x] `python scripts/ronda.py --todas` → **0 P0**
+- [x] Reproducción del fallo original (0.3) re-ejecutada: con extensión navegador instalada, el precio real se obtiene y queda evidencia en `audit/`; sin instalar, el campo queda `[PENDIENTE_VERIFICACION]` — **nunca inventado en ambos casos**
+- [x] Video UI de fixture generado: ≤120 s (ffprobe), con zoom/clicks/orbit visibles en los frames, paleta del proyecto (frontera intacta)
+- [x] `git status` limpio o solo cambios ajenos documentados
+- [x] Entrada de cierre en `docs/bitacora_fases.md` con fecha, alcance y resultados
 
 ---
 
