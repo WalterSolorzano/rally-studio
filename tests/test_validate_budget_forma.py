@@ -25,7 +25,9 @@ FILA_OK = {
     "description": "Sonda capacitiva de suelo que mide humedad y temperatura para riego",
     "units": 2,
     "unit_cost_usd": 45.0,
-    "url": "https://example.com/sensor",
+    "fuente_url": "https://example.com/sensor",
+    "evidencia": "audit/evidencia_presupuesto/sensor.png",
+    "verificado": True,
     "date": "2026-06-01",
 }
 

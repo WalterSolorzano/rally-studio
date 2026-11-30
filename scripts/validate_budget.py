@@ -66,6 +66,25 @@ def main():
         if units <= 0:
             errors.append(f"Fila {i} ({name}): units debe ser mayor que cero (es {units:g}).")
             continue
+
+        # Chequeo explicacion: "sensor" no le dice nada a quien lee el documento.
+        # El jurado no comparte el vocabulario del equipo; la fila se explica sola.
+        descripcion = str(it.get("description", "")).strip()
+        if len(descripcion.split()) < 6:
+            errors.append(
+                f"Fila {i} ({name}): la descripcion no explica nada "
+                f"({len(descripcion.split())} palabras). Escribe que es, para que sirve "
+                "y quien lo usa, sin siglas ni nombres tecnicos sueltos."
+            )
+
+        # Partida pendiente: su precio aun no se verifico en la fuente. Es valida sin
+        # cifra; solo se avisa. Inventar el numero aqui seria el error.
+        if "PENDIENTE_VERIFICACION" in str(it.get("nota", "")):
+            warnings.append(
+                f"Fila {i} ({name}): pendiente de verificacion, cotizar manualmente."
+            )
+            continue
+
         unit_cost = costo_unitario(it, ctx)
         unit_cost_usd = costo_unitario_usd(it, ctx)
         if unit_cost is None or unit_cost_usd is None:
@@ -78,25 +97,21 @@ def main():
         total += units * unit_cost
         total_usd += units * unit_cost_usd
 
-        # Chequeo URLs
-        url = it.get("url", "").strip()
-        if not url or not (url.startswith("http://") or url.startswith("https://")):
-            errors.append(f"Fila {i} ({name}): URL invalida o ausente ('{url}').")
+        # Cero invencion: toda cifra necesita su fuente y su evidencia (screenshot).
+        evidencia = str(it.get("evidencia", "")).strip()
+        if not evidencia:
+            errors.append(
+                f"Fila {i} ({name}): precio sin evidencia (screenshot). "
+                "Agrega evidencia o marca la fila [PENDIENTE_VERIFICACION]."
+            )
+        enlace = str(it.get("fuente_url") or it.get("url", "")).strip()
+        if not (enlace.startswith("http://") or enlace.startswith("https://")):
+            errors.append(f"Fila {i} ({name}): fuente invalida o ausente ('{enlace}').")
 
         # Chequeo Fecha
         date = it.get("date", "").strip()
         if not date:
             errors.append(f"Fila {i} ({name}): Fecha de cotizacion ausente.")
-
-        # Chequeo explicacion: "sensor" no le dice nada a quien lee el documento.
-        # El jurado no comparte el vocabulario del equipo; la fila se explica sola.
-        descripcion = str(it.get("description", "")).strip()
-        if len(descripcion.split()) < 6:
-            errors.append(
-                f"Fila {i} ({name}): la descripcion no explica nada "
-                f"({len(descripcion.split())} palabras). Escribe que es, para que sirve "
-                "y quien lo usa, sin siglas ni nombres tecnicos sueltos."
-            )
 
         # Chequeo Flete: el presupuesto es de lanzamiento, no de importacion.
         # Aduanas y aranceles son ruido para el jurado: si aparecen, se avisa.

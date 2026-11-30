@@ -11,6 +11,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 from moneda import contexto, costo_unitario, formato, numero_excel
+from navegador import buscar_precio
 from comun import utf8
 utf8()
 
@@ -23,6 +24,95 @@ STATE_JSON = pathlib.Path("dashboard/data/state.json")
 # Una fila de aduana hace que el jurado lea un estudio de importacion y descuadra
 # las cifras contra lo que el equipo puede comprar de verdad.
 LINEAS_PROHIBIDAS = ("flete", "arancel", "aduan", "importaci")
+
+# Marca para una partida cuyo precio no se pudo verificar en su fuente.
+# El presupuesto nunca inventa la cifra: la deja pendiente y el humano la cotiza.
+PENDIENTE_VERIFICACION = "[PENDIENTE_VERIFICACION] cotizar manualmente"
+
+
+def _slug(texto):
+    import re
+    return re.sub(r"[^a-z0-9]+", "_", str(texto).lower()).strip("_") or "partida"
+
+
+def verificar_partida(item, navegador=None, evidencia_dir=None):
+    """Copia de la partida con su precio tomado de la fuente o marcada pendiente.
+
+    Sin fuente, sin navegador o sin precio en la pagina -> `precio_unitario` None y
+    `nota` con PENDIENTE_VERIFICACION. NUNCA un numero inventado.
+    """
+    fila = dict(item)
+    fuente = str(fila.get("fuente_url") or fila.get("url") or "").strip()
+    fila["fuente_url"] = fuente or None
+    fila.setdefault("evidencia", None)
+    fila["verificado"] = False
+    fila["precio_unitario"] = None
+    if not fuente or navegador is None:
+        fila["nota"] = PENDIENTE_VERIFICACION
+        return fila
+    try:
+        pagina = navegador.visitar(fuente)
+    except Exception:
+        fila["nota"] = PENDIENTE_VERIFICACION
+        return fila
+    precios = getattr(pagina, "extras", None) or buscar_precio(getattr(pagina, "html", ""))
+    if not precios:
+        fila["nota"] = PENDIENTE_VERIFICACION
+        return fila
+    fila["precio_unitario"] = float(precios[0]["valor"])
+    fila["verificado"] = True
+    fila.pop("nota", None)
+    if evidencia_dir is not None:
+        destino = pathlib.Path(evidencia_dir) / (_slug(fila.get("element", "partida")) + ".png")
+        try:
+            pagina.screenshot(destino)
+            fila["evidencia"] = str(destino)
+        except Exception:
+            fila["evidencia"] = None
+    return fila
+
+
+def resolver_presupuesto(items, navegador=None, evidencia_dir=None):
+    """Aplica `verificar_partida` a cada partida: la pagina pone el precio, no el LLM."""
+    return [
+        verificar_partida(it, navegador=navegador, evidencia_dir=evidencia_dir)
+        for it in items
+    ]
+
+
+def cantidades_coinciden_bom(items, bom):
+    """Devuelve los descuadres de cantidad entre presupuesto y BOM (por nombre).
+
+    Si el BOM dice 3 sensores y el presupuesto cotiza 5, es un hallazgo. Solo compara
+    partidas que el BOM nombra con cantidad; las demas no se tocan.
+    """
+    if not bom:
+        return []
+    normalizado = {}
+    for clave, valor in bom.items():
+        nombre = valor.get("nombre", clave) if isinstance(valor, dict) else clave
+        cantidad = None
+        if isinstance(valor, dict):
+            for k in ("unidades", "units", "cantidad"):
+                if valor.get(k) is not None:
+                    cantidad = valor.get(k)
+                    break
+        normalizado[str(nombre).strip().lower()] = cantidad
+        normalizado[str(clave).strip().lower()] = cantidad
+    descuadres = []
+    for it in items:
+        cantidad_bom = normalizado.get(str(it.get("element", "")).strip().lower())
+        if cantidad_bom is None:
+            continue
+        try:
+            units = float(it.get("units", 0))
+        except (TypeError, ValueError):
+            continue
+        if abs(units - float(cantidad_bom)) > 1e-9:
+            descuadres.append(
+                f"{it.get('element')}: presupuesto {units:g} != BOM {float(cantidad_bom):g}"
+            )
+    return descuadres
 
 
 def filas_prohibidas(items):
