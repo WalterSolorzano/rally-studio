@@ -193,4 +193,7 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   skill con script inexistente → P1. `--todas` escribe `audit/hallazgos/YYYY-MM-DD.md` sin tocar código.
 - **2026-11-29 — `scripts/hallazgos.py`.** Ciclo de vida sobre `audit/hallazgos/index.json`.
   P0 abre `docs/incidentes/<fecha>.md`; P3 nunca. `cambiar_estado()` valida el estado.
+- **2026-11-29 — `scripts/bloqueos.py`.** Buzón de preguntas al dueño: máximo 3 opciones,
+  recordatorio a 2 h y opción conservadora por defecto a 24 h. `puede_notificar()`: avisos
+  08:00–22:59; fuera solo pasa un P0.
 
