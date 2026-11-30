@@ -452,6 +452,36 @@ def _armar_narracion(partes: dict) -> dict:
     }
 
 
+def escribir_shotlist(script_dir: pathlib.Path, acts: list[dict]) -> bool:
+    """Escribe script/shotlist.csv solo si el compilador no la creo.
+
+    `build_shotlist.py` es la duena del contrato (plano, depends_on, owner); si
+    la shotlist ya existe, este generador no la pisa. Devuelve True si escribio.
+    """
+    ruta = pathlib.Path(script_dir) / "shotlist.csv"
+    if ruta.exists():
+        print("OK: script/shotlist.csv existe (la gobierna build_shotlist.py); no se pisa")
+        return False
+    with open(ruta, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["id", "act", "duration_s", "asset_id", "asset_type",
+                         "status", "description", "visual_notes"])
+        for a in acts:
+            asset_ext = a["asset_id"].split(".")[-1]
+            writer.writerow([
+                a["id"],
+                a["title"],
+                a["seconds"],
+                a["asset_id"],
+                asset_ext,
+                "pendiente",
+                a["onscreen"].replace("\n", " - "),
+                a["visual"],
+            ])
+    print("OK: script/shotlist.csv")
+    return True
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Genera script/script.md, shotlist.csv y narration.txt (4 actos, <=120 s)."
@@ -544,24 +574,8 @@ def main(argv=None) -> int:
     (script_dir / "script.md").write_text("\n".join(script_md_lines), encoding="utf-8")
     print(f"OK: script/script.md ({total_words} palabras)")
 
-    # 2. Generar shotlist.csv
-    shotlist_path = script_dir / "shotlist.csv"
-    with open(shotlist_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow(["id", "act", "duration_s", "asset_id", "asset_type", "status", "description", "visual_notes"])
-        for a in acts:
-            asset_ext = a["asset_id"].split(".")[-1]
-            writer.writerow([
-                a["id"],
-                a["title"],
-                a["seconds"],
-                a["asset_id"],
-                asset_ext,
-                "pendiente",
-                a["onscreen"].replace("\n", " - "),
-                a["visual"],
-            ])
-    print("OK: script/shotlist.csv")
+    # 2. Generar shotlist.csv (si el compilador no la creo)
+    escribir_shotlist(script_dir, acts)
 
     # 3. Generar narration.txt para TTS
     narration_txt = "\n\n".join([f"[{a['id']} - {a['time']}]\n{a['narration']}" for a in acts])
