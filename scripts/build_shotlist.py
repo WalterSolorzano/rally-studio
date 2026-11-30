@@ -13,6 +13,8 @@ Columnas de coordinacion exigidas (ademas de las base):
     claim_ids     entradas de research/claims.json que la toma cita
     owner         especialista responsable de la pieza
     depends_on    otras tomas de las que depende (orden/entregables)
+    plano         producto | contexto: una toma de contexto (escena/camara/luz)
+                  debe depender de la toma del producto (producto primero)
     quality_tier  draft | revisar | final   (presupuesto en env.json, D7)
 
 Uso:
@@ -37,7 +39,7 @@ _DIM_MM = re.compile(r"^dim_.+_mm$")
 
 COLUM_BASE = ["id", "act", "description", "asset_id", "asset_type",
               "duration_s", "status", "notes"]
-COLUM_COORD = ["rubric_item", "claim_ids", "owner", "depends_on", "quality_tier"]
+COLUM_COORD = ["rubric_item", "claim_ids", "owner", "plano", "depends_on", "quality_tier"]
 COLUMNAS = COLUM_BASE + COLUM_COORD
 
 OWNERS_VALIDOS = {"guionista", "modeler", "pautador", "presupuestador",
@@ -45,6 +47,7 @@ OWNERS_VALIDOS = {"guionista", "modeler", "pautador", "presupuestador",
 STATUS_VALIDOS = {"pendiente", "asignado", "borrador", "revisado",
                   "integrado", "bloqueado"}
 TIERS_VALIDOS = {"draft", "revisar", "final"}
+PLANOS_VALIDOS = {"producto", "contexto"}
 
 
 def _cargar_yaml(ruta: Path):
@@ -128,6 +131,9 @@ def cargar_shots(dir_shots: Path | None = None, bom_path: Path | None = None) ->
                 errores.append(f"{ruta.name}: asset_id '{asset_id}' no existe en budget/bom.csv")
             elif not _tiene_dim_mm(bom[asset_id]):
                 errores.append(f"{ruta.name}: budget/bom.csv: '{asset_id}' carece de dim_*_mm")
+        plano = str(d.get("plano", "")).strip()
+        if plano and plano not in PLANOS_VALIDOS:
+            errores.append(f"{ruta.name}: plano '{plano}' invalido (producto|contexto)")
         tier = str(d.get("quality_tier", "")).strip()
         if tier and tier not in TIERS_VALIDOS:
             errores.append(f"{ruta.name}: quality_tier '{tier}' invalido (draft|revisar|final)")
@@ -159,6 +165,19 @@ def cargar_shots(dir_shots: Path | None = None, bom_path: Path | None = None) ->
         for dep in lista_de(f["depends_on"]):
             if dep not in ids:
                 errores.append(f"S{f['id']}: depends_on '{dep}' no apunta a toma existente")
+
+    # producto primero: una toma de contexto depende de una toma de producto
+    productos = {f["id"] for f in filas
+                 if str(f.get("plano", "")).strip() == "producto"
+                 or (not str(f.get("plano", "")).strip() and f.get("owner") == "modeler")}
+    for f in filas:
+        if str(f.get("plano", "")).strip() != "contexto":
+            continue
+        if not any(dep in productos for dep in lista_de(f["depends_on"])):
+            errores.append(
+                f"S{f['id']}: toma de contexto sin depends_on a la toma del producto "
+                f"(producto primero: declara en depends_on el id de una toma "
+                f"con plano: producto)")
     return filas, errores
 
 

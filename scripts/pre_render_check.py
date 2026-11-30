@@ -7,6 +7,10 @@ Lee script/shotlist.csv y, para cada depends_on del shot_id dado:
   - dep no existe -> error
   - dep status != "integrado" -> error "toma '{dep}' no entregada (status={status})"
 
+Producto primero: build_shotlist.py ya exige que toda toma de contexto
+(plano: contexto) dependa de la toma del producto. Por eso, aqui, una toma de
+contexto no puede renderizarse mientras el producto no este integrado.
+
 Uso:
     python scripts/pre_render_check.py <shot_id>
 

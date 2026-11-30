@@ -59,6 +59,12 @@ python skills/guion-storyboard/gen_teleprompter.py
 
 Salida: `script/teleprompter.html`, autocontenido, sin red, sin dependencias.
 
+Cada toma declara escenario, corte y cámara en su `shots/*.yaml` (`descripcion`,
+`transicion` del contrato y `camara` del sidecar de movimiento). Las tomas de contexto
+(escena, cámara, luz) llevan `plano: contexto` y declaran en `depends_on` el id de la
+toma del producto: `build_shotlist.py` falla la compilación si no lo hacen (producto
+primero, ver `skills/modelo-3d-blender/SKILL.md`).
+
 Flags: `--script --csv --mov --refs --brief --out --wpm --demo --seed-mov`.
 El ritmo de lectura **no es un control**: lo fija el especialista en 135 ppm (`--wpm` es solo
 para pruebas). El usuario no calibra el ritmo, lo lee.
