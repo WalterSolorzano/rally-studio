@@ -399,6 +399,45 @@ def cmd_salud(args: argparse.Namespace) -> int:
     return mod.main(argv)
 
 
+def cmd_video_ui(args: argparse.Namespace) -> int:
+    import importlib.util
+    import json
+
+    sys.path.insert(0, str(RAIZ / "scripts"))
+    from build_shotlist import cargar_recorrido_ui  # noqa: E402
+
+    shots, errores = cargar_recorrido_ui()
+    if errores:
+        print("Contrato de recorrido invalido:")
+        for e in errores:
+            print(f"  - {e}")
+        return 1
+
+    base_url = getattr(args, "base_url", None)
+    if base_url:
+        import video_captura  # noqa: E402
+
+        try:
+            caps = video_captura.capturar_recorrido(
+                shots, base_url, RAIZ / "audit" / "video_ui" / "shots")
+        except video_captura.ErrorCaptura as e:
+            print(f"No se pudo capturar: {e}")
+            return 1
+        for shot, cap in zip(shots, caps):
+            shot["png"] = str(cap["png"])
+
+    spec = importlib.util.spec_from_file_location("video_ui_mod", RAIZ / "scripts" / "video_ui.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    try:
+        res = mod.montar(shots, args.salida, audio=getattr(args, "audio", None))
+    except mod.ErrorVideo as e:
+        print(f"No se pudo montar: {e}")
+        return 1
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="arsenal.py",
@@ -457,6 +496,14 @@ def construir_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("salud", help="Checklist de activacion en un comando")
     p.add_argument("--inicio", action="store_true", help="Mensaje de bienvenida al dueno")
     p.set_defaults(func=cmd_salud)
+
+    p = sub.add_parser("video-ui", help="Monta el video UI del recorrido (<= 120 s)")
+    p.add_argument("--salida", default=str(RAIZ / "deliverables" / "video_ui.mp4"))
+    p.add_argument("--base-url", default=None,
+                   help="Si se da, captura el recorrido real con Playwright antes de montar")
+    p.add_argument("--audio", default=None, help="Narracion/musica opcional (archivo de audio)")
+    p.add_argument("--si", action="store_true")
+    p.set_defaults(func=cmd_video_ui)
 
     return parser
 
