@@ -199,4 +199,8 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
 - **2026-11-29 — `scripts/reporte_semanal.py`.** Reporte semanal (commits, hallazgos por
   severidad, deuda, costo LLM a 6 decimales, tiempo medio de respuesta al dueño) a
   `docs/reportes/YYYY-WW.md`. Sin `audit/` sale en ceros, sin excepción.
+- **2026-11-29 — ronda 3 afinada.** En la primera corrida real sobre `site/` marcó 275 P0 falsos:
+  `var(--rs-primary, #0866F5)` es patrón de token válido y `site/diseno/` es el kit con paleta
+  propia del producto, no identidad ajena. Ahora ignora los fallbacks de `var()` y las carpetas
+  con paleta propia (`_PALETA_PROPIA`); un hex literal en el resto del sitio sigue siendo P0.
 

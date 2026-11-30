@@ -35,6 +35,25 @@ def test_ronda3_hex_inyectado_es_p0(tmp_path):
     assert hs[0]["linea"] == 1
 
 
+def test_ronda3_var_fallback_no_es_hallazgo(tmp_path):
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "estilo.css").write_text(
+        ".x { color: var(--rs-primary, #0866F5); }\n", encoding="utf-8")
+    assert ronda.Rondas().correr([3], contexto={"site_dir": site}) == []
+
+
+def test_ronda3_kit_con_paleta_propia_no_es_hallazgo(tmp_path):
+    site = tmp_path / "site"
+    kit = site / "diseno"
+    kit.mkdir(parents=True)
+    (kit / "ia.js").write_text("const c = '#7c3aed';\n", encoding="utf-8")
+    (site / "estilo.css").write_text(".x { color: #ff00aa; }\n", encoding="utf-8")
+    hs = ronda.Rondas().correr([3], contexto={"site_dir": site})
+    assert len(hs) == 1
+    assert hs[0]["archivo"] == "estilo.css"
+
+
 def test_ronda6_skill_promete_script_inexistente_es_p1(tmp_path):
     skills = tmp_path / "skills"
     skills.mkdir()

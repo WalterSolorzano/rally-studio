@@ -15,6 +15,10 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 
 _HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
+_VAR_HEX = re.compile(r"var\([^()]*#[0-9a-fA-F]{3,8}[^()]*\)")
+# El kit de diseño (`site/diseno/`) trae la paleta propia del producto, no la del
+# reto: no es identidad ajena. Cualquier otra carpeta sí lo sería.
+_PALETA_PROPIA = {"diseno"}
 _SCRIPT_REF = re.compile(r"scripts/([\w.-]+\.py)")
 
 
@@ -78,10 +82,14 @@ class Rondas:
         for p in sorted(site.rglob("*")):
             if p.suffix.lower() not in {".css", ".html", ".js"}:
                 continue
+            rel = p.relative_to(site)
+            if _PALETA_PROPIA & set(rel.parts[:-1]):
+                continue
             try:
                 for i, linea in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                    if _HEX.search(linea):
-                        out.append(_hallazgo(3, "P0", str(p.relative_to(site)), i,
+                    sin_fallback = _VAR_HEX.sub("var(--token)", linea)
+                    if _HEX.search(sin_fallback):
+                        out.append(_hallazgo(3, "P0", str(rel), i,
                                               "color fuera de tokens rompe la identidad",
                                               "§1 frontera", linea.strip()[:120],
                                               "usar var() de brand/tokens.css"))
