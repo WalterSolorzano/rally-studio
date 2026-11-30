@@ -478,12 +478,40 @@ def _tabla_materiales(texto):
     return materiales
 
 
-def materiales_ficha_3d(partidas, dir_blender=None, dir_shots=None):
-    """El material de una partida debe coincidir con la ficha 3D de su toma."""
+def materiales_ficha_3d(partidas, dir_blender=None, dir_shots=None, bom=None):
+    """El material de una partida debe coincidir con la ficha 3D de su toma.
+
+    El cruce es por `asset_id`, con las partidas del presupuesto y las filas de
+    `budget/bom.csv`. Sin llave no se compara nada: se avisa, para no aprobar en
+    falso ni cruzar todas las fichas contra todas las partidas.
+    """
     dir_blender = pathlib.Path(dir_blender or "blender")
     dir_shots = pathlib.Path(dir_shots or "shots")
     if not dir_blender.exists():
         return []
+    filas = []
+    for p in partidas if isinstance(partidas, list) else []:
+        if not isinstance(p, dict):
+            continue
+        material = str(p.get("material") or "").strip()
+        if not material:
+            continue
+        filas.append({
+            "etiqueta": str(p.get("element") or p.get("nombre") or "partida"),
+            "asset_id": str(p.get("asset_id") or "").strip().lower(),
+            "material": material,
+        })
+    for clave, fila in (bom or {}).items():
+        if not isinstance(fila, dict):
+            continue
+        material = str(fila.get("material") or "").strip()
+        if not material:
+            continue
+        filas.append({
+            "etiqueta": str(fila.get("nombre") or clave),
+            "asset_id": str(fila.get("asset_id") or clave).strip().lower(),
+            "material": material,
+        })
     hallazgos = []
     for ficha in sorted(dir_blender.glob("ficha_*.md")):
         try:
@@ -509,19 +537,31 @@ def materiales_ficha_3d(partidas, dir_blender=None, dir_shots=None):
             if m:
                 asset_id = m.group(1).strip().lower()
         limpios = [m.strip().lower() for m in materiales if m.strip()]
-        for p in partidas if isinstance(partidas, list) else []:
-            if not isinstance(p, dict):
-                continue
-            material_p = str(p.get("material") or "").strip().lower()
-            if not material_p:
-                continue
-            if str(p.get("asset_id") or "").strip().lower() != asset_id:
-                continue
+        if not asset_id:
+            hallazgos.append({
+                "gravedad": "menor",
+                "que": f"la ficha 3D de {shot_id} declara materiales pero no hay "
+                       f"asset_id en la ficha ni en shots/{shot_id}.yaml: no se puede "
+                       f"cruzar con el presupuesto",
+                "hacer": f"declara asset_id en blender/{ficha.name} o en shots/{shot_id}.yaml",
+            })
+            continue
+        candidatas = [f for f in filas if f["asset_id"] == asset_id]
+        if not candidatas:
+            hallazgos.append({
+                "gravedad": "menor",
+                "que": f"no hay partida ni fila de budget/bom.csv con material para "
+                       f"'{asset_id}' (ficha 3D de {shot_id})",
+                "hacer": "agrega la pieza con su material a budget/bom.csv",
+            })
+            continue
+        for f in candidatas:
+            material_p = f["material"].lower()
             if any(material_p in m or m in material_p for m in limpios):
                 continue
             hallazgos.append({
                 "gravedad": "importante",
-                "que": f"la partida '{p.get('element')}' usa '{p.get('material')}' y la "
+                "que": f"la partida '{f['etiqueta']}' usa '{f['material']}' y la "
                        f"ficha 3D de {shot_id} declara {', '.join(limpios)}",
                 "hacer": "alinea el material de la partida con la ficha 3D",
             })
@@ -622,7 +662,7 @@ def main(argv: list[str] | None = None) -> int:
         ficha = _json(pathlib.Path("design/ficha_3d.json"))
         hallazgos += materiales_en_bom(partidas, bom)
         hallazgos += material_coincide_ficha(partidas, ficha)
-        hallazgos += materiales_ficha_3d(partidas)
+        hallazgos += materiales_ficha_3d(partidas, bom=bom)
         for nombre in ("guion", "narracion"):
             ruta = rutas.get(nombre)
             if ruta and ruta.exists() and ruta.suffix.lower() != ".docx":

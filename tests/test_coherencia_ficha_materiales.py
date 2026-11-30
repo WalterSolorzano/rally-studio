@@ -67,4 +67,31 @@ def test_partida_de_otro_asset_no_se_cruza(tmp_path):
     h = co.materiales_ficha_3d(partidas=[{
         "element": "Carcasa", "asset_id": "otro", "material": "plastico",
         "units": 1, "unit_cost_usd": 10}], dir_blender=blender, dir_shots=shots)
+    assert not [x for x in h if x["gravedad"] == "importante"], h
+    assert h and "sensor_x" in h[0]["que"], h
+
+
+def test_ficha_sin_asset_id_avisa_y_no_aprueba_en_falso(tmp_path):
+    blender = tmp_path / "blender"
+    blender.mkdir()
+    (blender / "ficha_s01.md").write_text(FICHA, encoding="utf-8")
+    h = co.materiales_ficha_3d(partidas=[{
+        "element": "Carcasa", "material": "plastico"}],
+        dir_blender=blender, dir_shots=tmp_path / "shots")
+    assert h and h[0]["gravedad"] == "menor", h
+    assert "asset_id" in h[0]["que"]
+
+
+def test_bom_csv_es_fuente_de_material(tmp_path):
+    blender, shots = _preparar(tmp_path, FICHA, [])
+    bom = {"sensor_x": {"asset_id": "sensor_x", "nombre": "Sensor", "material": "plastico"}}
+    h = co.materiales_ficha_3d(partidas=[], dir_blender=blender, dir_shots=shots, bom=bom)
+    assert h and h[0]["gravedad"] == "importante", h
+    assert "aluminio" in h[0]["que"]
+
+
+def test_bom_csv_coincidente_no_es_hallazgo(tmp_path):
+    blender, shots = _preparar(tmp_path, FICHA, [])
+    bom = {"sensor_x": {"asset_id": "sensor_x", "nombre": "Sensor", "material": "aluminio"}}
+    h = co.materiales_ficha_3d(partidas=[], dir_blender=blender, dir_shots=shots, bom=bom)
     assert h == [], h
