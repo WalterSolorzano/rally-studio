@@ -48,6 +48,21 @@ def _texto(valor) -> bool:
     return isinstance(valor, str) and len(valor.strip()) >= 2
 
 
+def _palabras(texto) -> set:
+    limpio = "".join(c if c.isalnum() or c.isspace() else " " for c in _plano(texto))
+    return {w for w in limpio.split() if len(w) >= 4}
+
+
+def _referencia_protagonista(pantalla: dict, protagonista: str) -> bool:
+    """La pantalla nombra al protagonista, o declara el suyo."""
+    propio = pantalla.get("protagonista")
+    if propio is True or _texto(propio):
+        return True
+    texto = " ".join(str(pantalla.get(c) or "")
+                     for c in ("id", "muestra", "accion_simulada"))
+    return bool(_palabras(protagonista) & _palabras(texto))
+
+
 def verificar(plan: dict) -> None:
     if plan.get("piece_type") not in TIPOS:
         fail(f"piece_type {plan.get('piece_type')!r} fuera de {sorted(TIPOS)}")
@@ -79,6 +94,10 @@ def verificar(plan: dict) -> None:
             fail(f"{len(primeros)} pantallas marcadas primero: debe haber exactamente una")
         else:
             ok(f"primera pantalla: {primeros[0].get('id')}")
+            if _texto(plan.get("protagonista")) and not _referencia_protagonista(
+                    primeros[0], plan["protagonista"]):
+                fail(f"la primera pantalla '{primeros[0].get('id')}' no referencia al "
+                     f"protagonista '{plan['protagonista'][:40]}'")
 
     estados = {_plano(e) for e in plan.get("estados") or [] if isinstance(e, str)}
     faltan = sorted(ESTADOS_MINIMOS - estados)

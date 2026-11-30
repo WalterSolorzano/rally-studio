@@ -86,6 +86,11 @@ python scripts/verificar_identidad.py     # tokens, contraste, cero hex
 python arsenal.py check-todo              # incluye diseño y producto (paso 4)
 ```
 Las tres en verde y una captura por pantalla en `audit/`. Después, `publicar-sitio`.
+La captura de `audit/` corresponde a la maqueta aprobada en G2 (mismo estado), no a una
+versión posterior: si cambió el plan o la pieza, se captura de nuevo.
+
+`verificar_producto.py` además exige que la pantalla `primero: true` nombre al
+`protagonista` (o declare el suyo): el plan no puede hablar de dos cosas distintas.
 
 ## El plan (`brief.json` → `producto`)
 
