@@ -376,6 +376,13 @@ def cmd_todo(args: argparse.Namespace) -> int:
         print(f"  {script}: {'PASA' if codigo == 0 else 'REVISAR'}")
         resultados[nombre] = codigo
 
+    print("\n== 5. Precios sin fuente ==")
+    ruta = RAIZ / "checks" / "precios_sin_fuente.py"
+    codigo = subprocess.run([sys.executable, str(ruta)], cwd=str(RAIZ),
+                            capture_output=True, text=True).returncode
+    print(f"  precios_sin_fuente.py: {'PASA' if codigo == 0 else 'REVISAR'}")
+    resultados["precios"] = codigo
+
     print("\n== RESUMEN ==")
     for nombre, codigo in resultados.items():
         print(f"  {nombre:<12} {'PASA' if codigo == 0 else 'REVISAR'}")
