@@ -191,4 +191,6 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
 - **2026-11-29 — `scripts/ronda.py`.** Seis rondas de auditoría (verdad, contaminación, frontera,
   fases, dependencias, skills). Repo vacío → P3; hex inyectado en `site/` → P0 con archivo:línea;
   skill con script inexistente → P1. `--todas` escribe `audit/hallazgos/YYYY-MM-DD.md` sin tocar código.
+- **2026-11-29 — `scripts/hallazgos.py`.** Ciclo de vida sobre `audit/hallazgos/index.json`.
+  P0 abre `docs/incidentes/<fecha>.md`; P3 nunca. `cambiar_estado()` valida el estado.
 
