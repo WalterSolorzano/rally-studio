@@ -63,10 +63,10 @@
 - Leer (solo lectura): `opencode.json`, `scripts/llm_queue.py`, `scripts/llm_limite.py`, `checks/coherencia.py`, `validate_budget.py`, `gen_site.py`, `probar_responsive.py`, `skills/modelo-3d-blender/SKILL.md`, `skills/dinero/SKILL.md` (o la skill de presupuesto que exista)
 - Crear: `docs/inventario-base-v2.md`, entrada en `docs/bitacora_fases.md`
 
-- [ ] **Paso 1:** Para cada módulo listado: qué hace hoy, qué entradas consume, qué salidas produce, qué le falta para los objetivos de este plan. Formato tabla, una fila por módulo.
-- [ ] **Paso 2:** Marcar explícitamente: `YA_CUMPLE` / `CUMPLE_PARCIAL` / `NO_CUMPLE`. Solo los `NO_CUMPLE` y `CUMPLE_PARCIAL` justifican código nuevo.
-- [ ] **Paso 3:** Correr `python scripts/salud.py` y `python -m pytest tests -q` para confirmar base sana (1064+ tests). Si algo falla, DETENER y reportar antes de continuar.
-- [ ] **Paso 4:** Commit `docs: inventario de capacidades existentes para base v2`.
+- [x] **Paso 1:** Para cada módulo listado: qué hace hoy, qué entradas consume, qué salidas produce, qué le falta para los objetivos de este plan. Formato tabla, una fila por módulo.
+- [x] **Paso 2:** Marcar explícitamente: `YA_CUMPLE` / `CUMPLE_PARCIAL` / `NO_CUMPLE`. Solo los `NO_CUMPLE` y `CUMPLE_PARCIAL` justifican código nuevo.
+- [x] **Paso 3:** Correr `python scripts/salud.py` y `python -m pytest tests -q` para confirmar base sana (1064+ tests). Si algo falla, DETENER y reportar antes de continuar.
+- [x] **Paso 4:** Commit `docs: inventario de capacidades existentes para base v2`.
 
 ### Tarea 0.2: Auditoría de cruces actuales (¿qué cruces ya existen y cuáles faltan?)
 
@@ -77,22 +77,22 @@
 **Interfaces:**
 - Produce: tabla `dato | origen | destinos | cruce_actual | estado` cubriendo al menos: cifras del presupuesto ↔ guion ↔ pautado ↔ sitio; cantidades del BOM ↔ partidas del presupuesto; materiales de la ficha 3D ↔ materiales del presupuesto; claims con URL ↔ afirmaciones del dossier; tipo de solución en brief ↔ tipo de sitio generado ↔ recorrido del video.
 
-- [ ] **Paso 1 (test primero):** `tests/test_cruces_mapa.py::test_mapa_cubre_minimos` — el mapa debe contener las 5 filas mínimas listadas arriba. FAIL si falta alguna.
-- [ ] **Paso 2:** Construir el mapa leyendo el código real, no suponiendo.
-- [ ] **Paso 3:** Marcar cada cruce: `CUBIERTO` (hay test que lo valida), `PARCIAL` (se valida a medias), `HUECO` (nada lo valida).
-- [ ] **Paso 4:** Los `HUECO` y `PARCIAL` alimentan la Fase 4. NO arreglar nada en esta tarea.
-- [ ] **Paso 5:** Commit `docs: mapa de cruces de datos existentes y huecos`.
+- [x] **Paso 1 (test primero):** `tests/test_cruces_mapa.py::test_mapa_cubre_minimos` — el mapa debe contener las 5 filas mínimas listadas arriba. FAIL si falta alguna.
+- [x] **Paso 2:** Construir el mapa leyendo el código real, no suponiendo.
+- [x] **Paso 3:** Marcar cada cruce: `CUBIERTO` (hay test que lo valida), `PARCIAL` (se valida a medias), `HUECO` (nada lo valida).
+- [x] **Paso 4:** Los `HUECO` y `PARCIAL` alimentan la Fase 4. NO arreglar nada en esta tarea.
+- [x] **Paso 5:** Commit `docs: mapa de cruces de datos existentes y huecos`.
 
 ### Tarea 0.3: Prueba real del fallo de presupuesto (reproducir antes de arreglar)
 
 **Archivos:**
 - Crear: `audit/reproduccion-fetch-inventa.md` (evidencia del fallo)
 
-- [ ] **Paso 1:** Reproducir el fallo conocido: tomar un item real del flujo de presupuesto, ejecutar el camino actual (fetch) contra una tienda dinámica, y capturar la evidencia de que devuelve HTML sin precios.
-- [ ] **Paso 2:** Documentar: qué URL, qué devuelve fetch, qué inventa el agente, dónde queda el dato inventado.
-- [ ] **Paso 3:** Verificar el camino alternativo: ¿el MCP navegador actual de `opencode.json` entra a esa misma página y sí ve los precios? Anotar resultado.
-- [ ] **Paso 4:** Este informe es la línea base: sin reproducción documentada no se acepta el fix en Fase 2.
-- [ ] **Paso 5:** Commit `docs: reproduccion del fallo de presupuesto con fetch`.
+- [x] **Paso 1:** Reproducir el fallo conocido: tomar un item real del flujo de presupuesto, ejecutar el camino actual (fetch) contra una tienda dinámica, y capturar la evidencia de que devuelve HTML sin precios.
+- [x] **Paso 2:** Documentar: qué URL, qué devuelve fetch, qué inventa el agente, dónde queda el dato inventado.
+- [x] **Paso 3:** Verificar el camino alternativo: ¿el MCP navegador actual de `opencode.json` entra a esa misma página y sí ve los precios? Anotar resultado.
+- [x] **Paso 4:** Este informe es la línea base: sin reproducción documentada no se acepta el fix en Fase 2.
+- [x] **Paso 5:** Commit `docs: reproduccion del fallo de presupuesto con fetch`.
 
 ---
 
