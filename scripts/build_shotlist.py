@@ -14,7 +14,9 @@ Columnas de coordinacion exigidas (ademas de las base):
     owner         especialista responsable de la pieza
     depends_on    otras tomas de las que depende (orden/entregables)
     plano         producto | contexto: una toma de contexto (escena/camara/luz)
-                  debe depender de la toma del producto (producto primero)
+                  debe depender de la toma del producto (producto primero); las
+                  tomas de escena/camara/luz no pueden omitirlo y 'producto'
+                  exige owner: modeler
     quality_tier  draft | revisar | final   (presupuesto en env.json, D7)
 
 Uso:
@@ -48,6 +50,7 @@ STATUS_VALIDOS = {"pendiente", "asignado", "borrador", "revisado",
                   "integrado", "bloqueado"}
 TIERS_VALIDOS = {"draft", "revisar", "final"}
 PLANOS_VALIDOS = {"producto", "contexto"}
+TIPOS_CONTEXTO = {"escena", "camara", "cámara", "luz"}
 
 
 def _cargar_yaml(ruta: Path):
@@ -134,6 +137,10 @@ def cargar_shots(dir_shots: Path | None = None, bom_path: Path | None = None) ->
         plano = str(d.get("plano", "")).strip()
         if plano and plano not in PLANOS_VALIDOS:
             errores.append(f"{ruta.name}: plano '{plano}' invalido (producto|contexto)")
+        tipo = str(d.get("asset_type", "")).strip().lower()
+        if tipo in TIPOS_CONTEXTO and not plano:
+            errores.append(f"{ruta.name}: toma de {tipo} exige 'plano: producto|contexto' "
+                           f"(sin plano no se puede exigir producto primero)")
         tier = str(d.get("quality_tier", "")).strip()
         if tier and tier not in TIERS_VALIDOS:
             errores.append(f"{ruta.name}: quality_tier '{tier}' invalido (draft|revisar|final)")
@@ -167,9 +174,14 @@ def cargar_shots(dir_shots: Path | None = None, bom_path: Path | None = None) ->
                 errores.append(f"S{f['id']}: depends_on '{dep}' no apunta a toma existente")
 
     # producto primero: una toma de contexto depende de una toma de producto
+    for f in filas:
+        if str(f.get("plano", "")).strip() == "producto" and f.get("owner") != "modeler":
+            errores.append(
+                f"S{f['id']}: plano 'producto' exige owner 'modeler' (la pieza del "
+                f"producto la modela el especialista 3D)")
     productos = {f["id"] for f in filas
                  if str(f.get("plano", "")).strip() == "producto"
-                 or (not str(f.get("plano", "")).strip() and f.get("owner") == "modeler")}
+                 and f.get("owner") == "modeler"}
     for f in filas:
         if str(f.get("plano", "")).strip() != "contexto":
             continue

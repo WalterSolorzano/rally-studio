@@ -80,6 +80,30 @@ def test_contexto_que_depende_de_otro_contexto_falla(tmp_path):
     assert _errores_producto(errores), errores
 
 
+def test_producto_sin_owner_modeler_falla(tmp_path):
+    shots, bom = _preparar(tmp_path, "[]")
+    (shots / "p1.yaml").write_text(PRODUCTO.replace("owner: modeler", "owner: director"),
+                                   encoding="utf-8")
+    _, errores = cargar_shots(dir_shots=shots, bom_path=bom)
+    assert any("owner 'modeler'" in e for e in errores), errores
+
+
+def test_contexto_que_depende_de_producto_sin_modeler_falla(tmp_path):
+    shots, bom = _preparar(tmp_path, "[p1]")
+    (shots / "p1.yaml").write_text(PRODUCTO.replace("owner: modeler", "owner: director"),
+                                   encoding="utf-8")
+    _, errores = cargar_shots(dir_shots=shots, bom_path=bom)
+    assert _errores_producto(errores), errores
+
+
+def test_toma_de_escena_sin_plano_falla(tmp_path):
+    shots, bom = _preparar(tmp_path, "[p1]")
+    (shots / "c1.yaml").write_text(CONTEXTO.format(deps="[p1]").replace("plano: contexto\n", ""),
+                                   encoding="utf-8")
+    _, errores = cargar_shots(dir_shots=shots, bom_path=bom)
+    assert any("plano" in e for e in errores), errores
+
+
 def test_plano_invalido_falla(tmp_path):
     shots, bom = _preparar(tmp_path, "[p1]")
     (shots / "p1.yaml").write_text(PRODUCTO.replace("plano: producto", "plano: fondo"),
