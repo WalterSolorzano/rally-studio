@@ -17,7 +17,7 @@ description: Lleva al usuario por las 13 etapas del workbench, detecta qué falt
 2. Compara el estado con la tabla de etapas de `AGENTS.md` y elige **la primera incompleta**.
 3. Para esa etapa, identifica **un solo hueco**. No enumeres diez carencias.
 4. Haz **una pregunta a la vez**, concreta y respondible:
-   - Bien: "¿En qué municipio de Nicaragua van a probar el prototipo?"
+   - Bien: "¿En qué municipio o ciudad van a probar el prototipo? (el territorio sale de `brief.json`)"
    - Mal: "Cuéntame sobre el equipo, el impacto y el presupuesto."
 5. Cuando responda, registra el dato en `brief.json` (tu memoria del proyecto).
 6. Si el campo también existe en la ventana, dile al usuario **dónde escribirlo**. No

@@ -3,7 +3,7 @@ name: contexto-rally
 description: Carga el contexto del proyecto antes de trabajar. Lee brief.json, el índice del corpus y el estado vivo de la ventana, y decide qué documentos abrir. Úsala al empezar una sesión, antes de producir contenido o cuando falte un dato.
 ---
 
-# San Google de los Ganadores — Contexto del rally
+# Contexto del rally
 
 ## Cuándo usarla
 
@@ -37,8 +37,9 @@ description: Carga el contexto del proyecto antes de trabajar. Lee brief.json, e
 - `research/claims.json` es la única lista de estadísticas citables. Si una cifra no está
   ahí, no la uses como hecho: márcala como estimación o pídela.
 - El corpus tiene dos certámenes. Antes de leer nada del otro, confirma `rally_type`.
-- Si `brief.json` trae datos de ejemplo (`hidro-vigia`, `mentes-pinoleras`), son residuo de
-  una plantilla: no los presentes como si fueran del usuario.
+- Si `brief.json` trae datos de ejemplo o de otro proyecto (nombres, equipos o retos que el
+  usuario no ha confirmado), son residuo de una plantilla: no los presentes como si fueran del
+  usuario. Pregunta.
 
 ## Modo del certamen
 

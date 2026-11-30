@@ -159,11 +159,11 @@
 - Flujo: item + cantidad + modelo/material (desde `brief.json` y la ficha del proyecto) → `Navegador.visitar` a la URL del proveedor → `buscar_precio` → si encuentra: guarda evidencia y marca `verificado=True`; si NO encuentra: `precio_unitario=null`, `verificado=False`, `nota="[PENDIENTE_VERIFICACION] cotizar manualmente"`.
 - Las cantidades salen del BOM/ficha del proyecto, nunca las inventa el LLM. El LLM propone la búsqueda; el precio lo pone la página.
 
-- [ ] **Paso 1 (test):** partida sin fuente verificable → `verificado=False` y precio `null`. Nunca un número.
-- [ ] **Paso 2 (test):** partida con fuente (fixture local) → precio extraído de la página, evidencia guardada, `verificado=True`.
-- [ ] **Paso 3 (test):** las cantidades del presupuesto coinciden con el BOM del proyecto; si el BOM dice 3 sensores, el presupuesto no cotiza 5.
-- [ ] **Paso 4:** Implementar extendiendo el generador existente. `validate_budget.py` se extiende (no se reemplaza): exige que toda fila con precio tenga `fuente_url` + `evidencia`, y permite filas `[PENDIENTE_VERIFICACION]` sin precio.
-- [ ] **Paso 5:** Commit `feat: presupuesto con fuentes verificables, cero invencion`.
+- [x] **Paso 1 (test):** partida sin fuente verificable → `verificado=False` y precio `null`. Nunca un número.
+- [x] **Paso 2 (test):** partida con fuente (fixture local) → precio extraído de la página, evidencia guardada, `verificado=True`.
+- [x] **Paso 3 (test):** las cantidades del presupuesto coinciden con el BOM del proyecto; si el BOM dice 3 sensores, el presupuesto no cotiza 5.
+- [x] **Paso 4:** Implementar extendiendo el generador existente. `validate_budget.py` se extiende (no se reemplaza): exige que toda fila con precio tenga `fuente_url` + `evidencia`, y permite filas `[PENDIENTE_VERIFICACION]` sin precio.
+- [x] **Paso 5:** Commit `feat: presupuesto con fuentes verificables, cero invencion`.
 
 ### Tarea 2.2: Escáner anti-invento (compuerta nueva)
 
@@ -175,11 +175,11 @@
 - `precios_sin_fuente.escanear(budget_path) -> list[dict]` — toda cifra monetaria en `budget/budget.json` que no tenga `fuente_url` + `evidencia` + `verificado=True` es un hallazgo. Excepciones: filas explícitamente `[PENDIENTE_VERIFICACION]` (válidas, con aviso) y `[SIMULADO]` en fixtures.
 - Integración: `arsenal.py check-todo` falla (rojo, no REVISAR) si hay precios inventados.
 
-- [ ] **Paso 1 (test):** presupuesto con precio sin fuente → escáner lo marca, `check-todo` rojo.
-- [ ] **Paso 2 (test):** presupuesto con `[PENDIENTE_VERIFICACION]` → aviso informativo, `check-todo` verde.
-- [ ] **Paso 3 (test):** presupuesto con fuente + evidencia → verde.
-- [ ] **Paso 4:** Implementar y enganchar en `check-todo`.
-- [ ] **Paso 5:** Commit `feat: compuerta contra precios inventados`.
+- [x] **Paso 1 (test):** presupuesto con precio sin fuente → escáner lo marca, `check-todo` rojo.
+- [x] **Paso 2 (test):** presupuesto con `[PENDIENTE_VERIFICACION]` → aviso informativo, `check-todo` verde.
+- [x] **Paso 3 (test):** presupuesto con fuente + evidencia → verde.
+- [x] **Paso 4:** Implementar y enganchar en `check-todo`.
+- [x] **Paso 5:** Commit `feat: compuerta contra precios inventados`.
 
 ### Tarea 2.3: Cruce presupuesto ↔ brief ↔ BOM ↔ claims
 
@@ -190,11 +190,11 @@
 **Interfaces:**
 - Nuevos cruces: (a) cada partida referencia un item del BOM/ficha del proyecto actual; (b) materiales de la partida coinciden con la ficha 3D si existe; (c) toda afirmación de costo en el guion/pautado tiene su partida verificada o marcada pendiente; (d) los claims con URL de `research/claims.json` que respaldan cifras del dossier siguen vigentes.
 
-- [ ] **Paso 1 (test):** guion dice "$5,760" y presupuesto verificado suma distinto → rojo.
-- [ ] **Paso 2 (test):** partida de "sensor X" sin sensor X en el BOM → rojo.
-- [ ] **Paso 3 (test):** material de partida distinto al de la ficha 3D → rojo.
-- [ ] **Paso 4:** Implementar sobre `coherencia.py` existente, respetando sus exclusiones actuales (tempo de shotlist, numerales, etc. — no romper lo que ya funciona).
-- [ ] **Paso 5:** Commit `feat: cruces presupuesto-brief-bom-claims`.
+- [x] **Paso 1 (test):** guion dice "$5,760" y presupuesto verificado suma distinto → rojo.
+- [x] **Paso 2 (test):** partida de "sensor X" sin sensor X en el BOM → rojo.
+- [x] **Paso 3 (test):** material de partida distinto al de la ficha 3D → rojo.
+- [x] **Paso 4:** Implementar sobre `coherencia.py` existente, respetando sus exclusiones actuales (tempo de shotlist, numerales, etc. — no romper lo que ya funciona).
+- [x] **Paso 5:** Commit `feat: cruces presupuesto-brief-bom-claims`.
 
 ---
 

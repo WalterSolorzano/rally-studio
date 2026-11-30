@@ -13,7 +13,7 @@ Este sistema **no crea retos**: los entrega el usuario o el comité. Sin retos n
 
 **Se usa el diseño que ya tenemos. No se inventa otro.** El dossier se maqueta siempre con
 `scripts/gen_dossier.py` sobre el JSON de contenido, y el resultado debe coincidir con el
-PDF de referencia aprobado (`Soluciones_Prueba_09_Retos.pdf`, o el que indique el usuario).
+PDF de referencia aprobado (el que indique el usuario; si no hay, pedirlo).
 
 - Prohibido escribir CSS propio, plantillas propias, portadas nuevas o «una versión mejorada
   del diseño».

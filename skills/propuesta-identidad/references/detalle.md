@@ -44,7 +44,7 @@ no solo en la activa:
   Si la identidad trae un `bg` oscuro, `minimal` fuerza papel blanco (`thumbPaper()`).
 - **Contraste de etiquetas:** ningún texto con menos de 4.5:1. La etiqueta de la esquina no
   usa fondos translúcidos claros con texto blanco (caso `diagonal`).
-- **Croquis de Nicaragua siempre visible y completo:** dentro del lienzo, sin recortes en
+- **Croquis del territorio del proyecto siempre visible y completo** (el que diga `brief.json`; si no hay, no se dibuja): dentro del lienzo, sin recortes en
   los bordes, con opacidad y trazo suficientes para reconocerse en las seis variantes. Si un
   adorno (círculo, disco, degradado) lo tapa, se quita el adorno. Pisos verificados en
   `kit.css`: `minimal` relleno ≥ .45, `bold` trazo 1.5 op .75, `poster` trazo 1.6 sobre
@@ -161,7 +161,7 @@ Reglas:
   el siguiente candidato vertical hasta que no choque.
 - Tipografía: regular antes que bold (el bold a 540p embota los acentos),
   acentos reales en español, tamaño ≥2 % de la altura del cuadro.
-- El croquis de Nicaragua siempre visible y completo, sin recortes en los bordes.
+- El croquis del territorio (si `brief.json` lo define) siempre visible y completo, sin recortes en los bordes.
 
 ## Cómo redactar guiones cuidando la pronunciación y el orden de palabras
 

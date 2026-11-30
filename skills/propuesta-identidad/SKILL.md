@@ -3,7 +3,7 @@ name: propuesta-identidad
 description: Convierte el nombre, logo o una idea del equipo en propuestas de identidad visual (paleta, tipografías, tokens, dirección de logotipo). Úsala cuando el usuario no tiene marca, no le gusta la que tiene o pide que la interfaz se vea mejor.
 ---
 
-# El Diseñador de Carretera Masaya — Propuesta de identidad visual
+# Propuesta de identidad visual
 
 **Veto de redacción:** el texto pasa por `skills/_comun/patrones-ia.md`. Palabra o frase de esa lista se cambia por el dato o se borra; `scripts/verificar_identidad.py` (G4) lo comprueba en `state.json`.
 
