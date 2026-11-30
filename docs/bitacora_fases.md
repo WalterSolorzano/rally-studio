@@ -159,4 +159,7 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   `puede_ejecutar()` normaliza y rechaza `rm -rf`, `Remove-Item -Recurse`, `DROP`,
   `git reset --hard`, `git push --force`, `format`, `del /f`, `mkfs`. `es_sagrada()` protege
   las cinco rutas intocables. `protocolo_no_se()`/`protocolo_error()` devuelven el texto de §6.
+- **2026-11-29 — `scripts/contaminacion.py`.** Escáner de montos, secretos y nombres demo.
+  `design/` y `plantillas/` salen limpios (0). `research/` marca 39 montos que son **claims con
+  fuente** (permitidos, no contaminación): el escáner es de archivos base, no del corpus.
 
