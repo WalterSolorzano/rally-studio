@@ -85,6 +85,34 @@ código de país. Nunca uses emoji para un dato.
 - Si el país no tiene bandera dibujada, usa el nombre; no inventes una bandera genérica.
 
 
+## Estilo recomendado contra el público real
+
+`PROJ_STYLES` (`design/kit.js`) trae 12 estilos (eco, juvenil, institucional, tech,
+comunitaria, premium, cultural, artesanal, deportiva, minimal, científica, experimental),
+basados en la taxonomía de `rebrand.gallery` y los 12 arquetipos de marca. Cada uno trae
+paleta, pareja tipográfica validada por `fuenteOk()` y marcas de referencia. Las paletas
+parten de sistemas probados en campo (Patagonia, IBM Carbon, Duolingo, Aesop, Nike,
+Nature…): `ac` y `ink` pasan AA (≥4.5:1) sobre `bg` y `bg2`, `ac2` es solo acento
+decorativo sin texto encima, ninguna usa morado y ninguna familia sale de `FONT_LIBRARY`.
+
+El recomendado se filtra primero por `brief.json` → `audience`; el catálogo no se
+reescribe, el veto es criterio de recomendación.
+
+- **Público rural o comunitario:** vetados `premium` y `experimental`.
+- **Público institucional o de gobierno:** vetados `juvenil` y `experimental`.
+- Un veto se levanta solo si el usuario lo pide explícitamente, y se dice por qué.
+
+## Logo con color obligatorio (aviso, no bloqueo)
+
+Si el color del logo es obligatorio y no pasa contraste contra la superficie:
+
+1. Se ajusta el **fondo**, nunca el logo.
+2. Si ningún fondo funciona, el color pasa a `ac2` decorativo y **no lleva texto
+   encima**.
+3. Nunca se altera el logo sin permiso del equipo.
+
+Es una guía de redacción: no es una compuerta que falle `check-todo`.
+
 ## Prueba antes de entregar
 
 1. `node --check` en `shared.js`, `fonts.js`, `ia.js`, `kit.js`, `thumb.js`.

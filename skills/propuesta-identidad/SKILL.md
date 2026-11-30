@@ -20,6 +20,14 @@ La foto real y la verificación visual **no se hacen sin el navegador**.
    abrir la sesión.
 5. `handoff` solo para login/2FA; nunca resuelvas captchas.
 
+### Elección entre las 6 variantes `fx-*`
+
+De las seis (`editorial, mapa, bold, minimal, poster, diagonal`) se descartan las que
+fallen contraste (< 4.5:1) o margen < 6 %. De las restantes se sirve al buzón
+(`--tab team --slot main`) una tabla con (a) contraste medido, (b) legibilidad a
+distancia de proyector y (c) coherencia con el tono. **El humano elige; la skill no
+decide.** Sin tabla servida no hay aprobación del thumbnail.
+
 ## Cuándo usarla
 
 - El equipo no tiene logo, paleta ni tipografías.
@@ -93,15 +101,9 @@ Reglas que valen en las cuatro:
   (NEXORA, KINETIX), objeto (AVOCADO, LUMBRE), compuesto (NEXO-SOSTENIBLE), territorio + número
   (ALTIPLANO 360), sufijo técnico (BIOINNOVATECH) y juego (DESUCHO, ERROR 404).
 - Slogan, misión, visión e inspiración se recombina solo con lo que el usuario escribió.
-- `PROJ_STYLES` trae 12 estilos (eco, juvenil, institucional, tech, comunitaria, premium,
-  cultural, artesanal, deportiva, minimal, científica, experimental) basados en la taxonomía
-  de `rebrand.gallery` y los 12 arquetipos de marca. Cada uno trae paleta, pareja tipográfica
-  validada por `fuenteOk()` y marcas de referencia; el recomendado sale del sector y el tono.
-- Las paletas no se improvisan: parten de sistemas probados en campo (Patagonia, IBM Carbon,
-  Duolingo, Aesop, Nike, Nature, etc.). `ac` y `ink` deben pasar AA (≥4.5:1) sobre `bg` y
-  `bg2`; `ac2` es solo acento decorativo y nunca lleva texto encima. El amarillo no se mezcla
-  con café por defecto: si aparece, es un acento secundario con su pareja declarada.
-- Las paletas del catálogo no usan morado. Ninguna familia fuera de `FONT_LIBRARY` se acepta.
+- `PROJ_STYLES` (12 estilos) y las reglas de sus paletas (AA sobre `bg`/`bg2`, `ac2`
+  decorativo sin texto encima, sin morado, solo `FONT_LIBRARY`) viven en `design/kit.js`
+  y en `references/detalle.md`; el recomendado cruza sector, tono y público real.
 - Cada estilo declara su pareja tipográfica y el **porqué** (`PROJ_FONT_WHY`): el kit la imprime
   bajo `Títulos: X · Cuerpo: Y` y muestra H1, H2, H3 y párrafo con esa pareja. La lista de
   estilos y sus parejas vive en `design/kit.js` (`PROJ_STYLES`); no se copia aquí, porque una
