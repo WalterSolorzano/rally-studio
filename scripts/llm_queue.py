@@ -62,14 +62,16 @@ class ColaLlm:
             return elegido
 
     def registrar_backoff(self, ticket: Ticket, espera_s: int) -> None:
-        ticket.backoff = espera_s
+        with self._lock:
+            ticket.backoff = espera_s
 
     def stats(self) -> dict:
-        por: dict[str, int] = {}
-        for t in self.tickets:
-            por[t.prioridad] = por.get(t.prioridad, 0) + 1
-        return {
-            "en_cola": len(self.tickets),
-            "por_prioridad": por,
-            "backoff_activos": sum(1 for t in self.tickets if t.backoff > 0),
-        }
+        with self._lock:
+            por: dict[str, int] = {}
+            for t in self.tickets:
+                por[t.prioridad] = por.get(t.prioridad, 0) + 1
+            return {
+                "en_cola": len(self.tickets),
+                "por_prioridad": por,
+                "backoff_activos": sum(1 for t in self.tickets if t.backoff > 0),
+            }

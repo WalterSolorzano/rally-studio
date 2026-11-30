@@ -13,14 +13,16 @@ La foto real y la verificación visual **no se hacen sin el navegador**.
 
 1. La foto de la problemática se busca y se descarga **desde la página real** de
    Unsplash o Pexels, abierta en el navegador MCP; se registra autor y URL.
-2. Verifica las **6 variantes `fx-*` a 1280×720** abriendo `/design/` en el
-   navegador y capturando cada una: contraste, margen ≥6 % y texto legible.
+2. Verifica las **6 variantes `data-style`** (`editorial, mapa, bold, minimal, poster,
+   diagonal`) **a 1280×720** abriendo `/design/` en el navegador y capturando cada una:
+   contraste, margen ≥6 % y texto legible. El movimiento del hero (`fx-*`) es otro
+   juego: solo hay `fx-foco, fx-zoom, fx-barrido, fx-blur`.
 3. Sin captura no hay aprobación del thumbnail.
 4. Si el navegador MCP no está conectado, detente y pide instalar la extensión y
    abrir la sesión.
 5. `handoff` solo para login/2FA; nunca resuelvas captchas.
 
-### Elección entre las 6 variantes `fx-*`
+### Elección entre las 6 variantes `data-style`
 
 De las seis (`editorial, mapa, bold, minimal, poster, diagonal`) se descartan las que
 fallen contraste (< 4.5:1) o margen < 6 %. De las restantes se sirve al buzón

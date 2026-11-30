@@ -122,8 +122,9 @@ comunica qué es, o se arregla o se quita; no se deja "porque está ahí".
   se disimula: se reasigna ruta o se elimina la pieza.
 - **Protagonista identificable en 3 segundos**: si hay que explicarlo, no se leyó.
 
-La misma regla la vigila `scripts/probar_diseno.py` sobre el sitio; aquí se aplica
-a lo que ve la cámara.
+La misma regla del protagonista la vigila `scripts/probar_diseno.py` sobre el sitio y el
+contraste lo mide `scripts/verificar_identidad.py`; aquí se aplica a lo que ve la cámara.
+El texto, el contraste y la silueta los revisa el ojo antes de declarar entregable.
 
 ### Arquitectura modular del build (subagentes)
 

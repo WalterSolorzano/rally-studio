@@ -123,7 +123,8 @@ Es una guía de redacción: no es una compuerta que falle `check-todo`.
    sección remota.
 5. En thumbnail: `minimal` sin imagen es tinta sobre papel claro; `editorial` sin imagen es
    titular claro sobre fondo oscuro. Con imagen, el titular es blanco y la capa `.hero`
-   tiene la clase `fx-*`. Capturar las seis variantes a 1280×720 y mirar la imagen: el
+   lleva uno de los cuatro `fx-*` (`foco, zoom, barrido, blur`). Capturar las seis variantes
+   de `data-style` a 1280×720 y mirar la imagen: el
    croquis debe reconocerse completo en cada una, sin "01" en la esquina ni nombre de grupo
    repetido en el pie.
 
