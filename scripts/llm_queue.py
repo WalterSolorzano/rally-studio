@@ -6,6 +6,7 @@ turnos de espera un ticket sube de nivel (reduce su rango efectivo).
 """
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 
 _RANGO = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
@@ -34,13 +35,15 @@ class ColaLlm:
     tickets: list[Ticket] = field(default_factory=list)
     _seq: int = 0
     _turno: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     def encolar(self, agente: str, prioridad: str) -> Ticket:
         if prioridad not in _PESO:
             raise ValueError(f"prioridad invalida: {prioridad}")
-        t = Ticket(id=self._seq, agente=agente, prioridad=prioridad, entrada=self._seq)
-        self._seq += 1
-        self.tickets.append(t)
+        with self._lock:
+            t = Ticket(id=self._seq, agente=agente, prioridad=prioridad, entrada=self._seq)
+            self._seq += 1
+            self.tickets.append(t)
         return t
 
     def _rango_efectivo(self, t: Ticket) -> int:
@@ -48,14 +51,15 @@ class ColaLlm:
         return max(0, _RANGO[t.prioridad] - escalones * 2)
 
     def siguiente(self) -> Ticket | None:
-        if not self.tickets:
-            return None
-        elegido = min(self.tickets, key=lambda t: (self._rango_efectivo(t), t.entrada))
-        self.tickets.remove(elegido)
-        for t in self.tickets:
-            t.esperas += 1
-        self._turno += 1
-        return elegido
+        with self._lock:
+            if not self.tickets:
+                return None
+            elegido = min(self.tickets, key=lambda t: (self._rango_efectivo(t), t.entrada))
+            self.tickets.remove(elegido)
+            for t in self.tickets:
+                t.esperas += 1
+            self._turno += 1
+            return elegido
 
     def registrar_backoff(self, ticket: Ticket, espera_s: int) -> None:
         ticket.backoff = espera_s
