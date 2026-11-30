@@ -7,10 +7,12 @@ intersectan. Si hay colision, el render `final` no se lanza (paso 12 de
 
 Uso:
     python scripts/audit_colisiones.py blender/pieza.blend
+    blender -b blender/pieza.blend --python scripts/audit_colisiones.py
     python scripts/audit_colisiones.py --boxes cajas.json   # sin Blender
 
 `--boxes` acepta {"cajas": [{"nombre": "a", "min": [x,y,z], "max": [x,y,z]}]}
-o una lista directa de cajas. Exit 1 si hay colisiones, 0 si esta limpio.
+o una lista directa de cajas. Exit 1 si hay colisiones, 2 si no hay uso ni
+piezas que revisar, 0 si esta limpio.
 """
 import json
 import sys
@@ -47,15 +49,25 @@ def cajas_desde_json(ruta):
     return datos.get("cajas", []) if isinstance(datos, dict) else datos
 
 
-def cajas_desde_blend(ruta):
-    """Exporta AABB de cada mesh; requiere correr dentro de Blender (bpy)."""
+def cajas_desde_blend(ruta=None):
+    """Exporta AABB de cada mesh; requiere correr dentro de Blender (bpy).
+
+    Con `ruta` abre ese .blend; sin ruta usa el archivo ya cargado
+    (`blender -b pieza.blend --python scripts/audit_colisiones.py`).
+    """
     try:
         import bpy  # type: ignore
     except ImportError:
         raise SystemExit(
             "audit_colisiones: .blend requiere Blender. Con `blender -b <file> "
             "--python scripts/audit_colisiones.py` o exporta cajas con --boxes.")
-    bpy.ops.wm.open_mainfile(filepath=str(ruta))
+    if ruta:
+        destino = Path(ruta)
+        if not destino.exists():
+            raise SystemExit(f"audit_colisiones: no existe {destino}")
+        cargado = Path(getattr(bpy.data, "filepath", "") or "")
+        if not cargado.name or cargado.resolve() != destino.resolve():
+            bpy.ops.wm.open_mainfile(filepath=str(destino))
     cajas = []
     for obj in bpy.data.objects:
         if obj.type != "MESH":
@@ -71,15 +83,37 @@ def cajas_desde_blend(ruta):
     return cajas
 
 
+def argv_efectivo():
+    """Argumentos del script; bajo Blender, los que van despues de `--`."""
+    if "--" in sys.argv:
+        return sys.argv[sys.argv.index("--") + 1:]
+    if _en_blender():
+        return []
+    return sys.argv[1:]
+
+
+def _en_blender() -> bool:
+    try:
+        import bpy  # type: ignore  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
-    if not argv:
+    argv = argv_efectivo() if argv is None else argv
+    if argv and argv[0] == "--boxes" and len(argv) > 1:
+        cajas = cajas_desde_json(argv[1])
+    elif argv:
+        cajas = cajas_desde_blend(argv[0])
+    elif _en_blender():
+        cajas = cajas_desde_blend()
+    else:
         print("Uso: python scripts/audit_colisiones.py <blend|--boxes cajas.json>")
         return 2
-    if argv[0] == "--boxes" and len(argv) > 1:
-        cajas = cajas_desde_json(argv[1])
-    else:
-        cajas = cajas_desde_blend(argv[0])
+    if not cajas:
+        print("audit_colisiones: no hay piezas mesh que revisar (0 cajas).")
+        return 2
     pares = pares_que_colisionan(cajas)
     if not pares:
         print(f"OK: {len(cajas)} piezas, sin colisiones.")

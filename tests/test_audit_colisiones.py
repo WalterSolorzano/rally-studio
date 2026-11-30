@@ -54,3 +54,21 @@ def test_cli_verde_sin_colisiones(tmp_path):
                        capture_output=True, text=True, encoding="utf-8",
                        errors="replace")
     assert p.returncode == 0, p.stdout + p.stderr
+
+
+def test_lista_vacia_no_aprueba(tmp_path):
+    ruta = tmp_path / "cajas.json"
+    ruta.write_text(json.dumps({"cajas": []}), encoding="utf-8")
+    p = subprocess.run([sys.executable, str(SCRIPT), "--boxes", str(ruta)],
+                       capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    assert p.returncode == 2, p.stdout + p.stderr
+
+
+def test_args_bajo_blender_van_tras_el_separador(monkeypatch):
+    import audit_colisiones as ac
+
+    monkeypatch.setattr(ac.sys, "argv",
+                        ["blender", "-b", "pieza.blend", "--python", "audit.py",
+                         "--", "--boxes", "cajas.json"])
+    assert ac.argv_efectivo() == ["--boxes", "cajas.json"]
