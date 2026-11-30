@@ -265,3 +265,16 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   producto/identidad/frontera/diseno/precios (REVISAR solo en repo vacío); ronda --todas 0 P0.
   Hallazgo colateral corregido: `llm_queue` tenía una carrera real (`min`+`remove` sin
   lock) que rompía el drenaje concurrente ~20 % de las corridas; ahora serializado.
+
+- **2026-11-29 — revisión final del plan consolidado.** El subagente revisor encontró 5
+  importantes y 5 menores sobre el branch. Se cerraron con test RED→GREEN: `build_shotlist`
+  ya no acepta una toma de escena sin `plano` ni un `plano: producto` sin `owner:
+  modeler`; `verificar_producto` no se conforma con `protagonista: true` ni con un
+  protagonista ajeno; `materiales_ficha_3d` cruza solo por `asset_id`, suma el BOM y
+  avisa cuando no hay llave en vez de aprobar en silencio; `audit_colisiones` funciona bajo
+  Blender (args tras `--`) y no aprueba con cero piezas; `gen_script` no pisa la
+  `shotlist.csv` que compila `build_shotlist`. Menores: lock en `stats`/`backoff`,
+  siglas cortas en el protagonista, `fx-*` son cuatro animaciones y las seis variantes son
+  `data-style`, y la legibilidad 3D ya no se atribuye a `probar_diseno`.
+  Queda pendiente una lista blanca de piezas anidadas por diseño para las colisiones.
+  `pytest tests -q`: 1168 passed.
