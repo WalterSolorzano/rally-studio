@@ -147,3 +147,9 @@ Regla de la revisión: la hace alguien distinto de quien construyó, y su veredi
 FALLA. La del 18 de noviembre encontró un candado huérfano en `publicar_seccion.py` que
 dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente.
 
+## Notas de mantenimiento
+
+- **2026-11-29 — spec de mantenimiento versionada.** El mega prompt del Ingeniero de
+  Mantenimiento vive en `docs/AGENT_PROMPT.md` (§1–§7). Manda sobre el código y se
+  actualiza solo vía §4. Base de las fases del plan `docs/superpowers/plans/2026-11-29-mantenimiento-rally-studio.md`.
+
