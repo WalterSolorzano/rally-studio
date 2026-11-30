@@ -170,4 +170,7 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   `TARIFA_USD_POR_MILLON` inyectable.
 - **2026-11-29 — `scripts/llm_queue.py`.** Cola en memoria con prioridades P0–P3, aging
   (cada 10 turnos sube nivel) y `backoff_s()` 2/4/8/16/30 (techo 30). `stats()` en ceros sin error.
+- **2026-11-29 — `scripts/llm_limite.py`.** Ventana deslizante por usuario y global
+  (`RALLY_AI_USER/GLOBAL_RATE_LIMIT`). P0 no se bloquea por el global. `corpus_responde()`
+  contesta desde `brain/` sin consumir cuota.
 
