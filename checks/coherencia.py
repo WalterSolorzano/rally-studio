@@ -496,6 +496,20 @@ def _bom_csv(ruta: pathlib.Path):
         return {}
 
 
+def _recorrido_shots() -> list[dict] | None:
+    """Shots de shots/recorrido_ui.yaml, o None si no hay recorrido."""
+    ruta = pathlib.Path("shots/recorrido_ui.yaml")
+    if not ruta.exists():
+        return None
+    try:
+        import yaml  # dependencia ya usada por build_shotlist
+        data = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    shots = data.get("shots") if isinstance(data, dict) else data
+    return [s for s in (shots or []) if isinstance(s, dict)]
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     rutas = {
@@ -543,6 +557,9 @@ def main(argv: list[str] | None = None) -> int:
                 hallazgos += costos_declarados(
                     ruta.read_text(encoding="utf-8", errors="replace"), partidas)
     hallazgos += claims_sin_url(_json_list(pathlib.Path("research/claims.json")))
+
+    from cruces_faltantes import tipos_coherentes
+    hallazgos += tipos_coherentes(_json(pathlib.Path("brief.json")), _recorrido_shots())
 
     if not hallazgos:
         print("  OK: las cifras coinciden entre los entregables comparados.")
