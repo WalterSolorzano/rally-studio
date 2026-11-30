@@ -221,3 +221,12 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   el precio inventado queda en `budget.json`, que `validate_budget.py` no detecta. Baseline en
   `docs/reproduccion-fetch-inventa.md`.
 
+
+- **2026-11-29 — Fase 3 (video UI).** Capacidades de render (docs/video-ui-capacidades.md);
+  contrato de recorrido (shots/recorrido_ui.yaml); captura Playwright real (video_captura.py);
+  escena 3D con fallback 2D (video_escena3d.py); montaje final <=120 s con validacion previa
+  (video_ui.py, arsenal.py video-ui). Composicion (b) preview por ser ejecutable hoy.
+- **2026-11-29 — Fase 4 (cruces y grafo).** cruces_faltantes.tipos_coherentes liga tipo de
+  solucion, tipo de sitio y recorrido del video; mapa de cruces pasa a CUBIERTO. Grafo medido:
+  0 nodos de audit/, consulta tipica ~7 ms, 19.8% de nodos alcanzables; comunidades huerfanas
+  registradas como P3 en docs/grafo-uso.md (no se borra nada).

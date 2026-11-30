@@ -285,10 +285,10 @@
 - Modificar: `checks/coherencia.py` y/o nuevo `checks/cruces_faltantes.py` (decidir según el mapa de 0.2)
 - Crear: `tests/test_cruces_faltantes.py`
 
-- [ ] **Paso 1:** Tomar la lista de huecos de `docs/cruces-mapa.md`. Priorizar: tipo de solución ↔ tipo de sitio ↔ recorrido del video (nuevo de este plan) y materiales ficha 3D ↔ presupuesto (si 2.3 no lo cubrió completo).
-- [ ] **Paso 2 (tests primero):** un test por cruce, rojo antes de implementar.
-- [ ] **Paso 3:** Implementar; actualizar el mapa marcando `CUBIERTO`.
-- [ ] **Paso 4:** Commit `feat: cruces faltantes segun mapa`.
+- [x] **Paso 1:** Tomar la lista de huecos de `docs/cruces-mapa.md`. Priorizar: tipo de solución ↔ tipo de sitio ↔ recorrido del video (nuevo de este plan) y materiales ficha 3D ↔ presupuesto (si 2.3 no lo cubrió completo).
+- [x] **Paso 2 (tests primero):** un test por cruce, rojo antes de implementar.
+- [x] **Paso 3:** Implementar; actualizar el mapa marcando `CUBIERTO`.
+- [x] **Paso 4:** Commit `feat: cruces faltantes segun mapa`.
 
 ### Tarea 4.2: Verificación de uso eficiente del grafo
 
@@ -299,10 +299,10 @@
 **Interfaces:**
 - Preguntas a responder con evidencia: (a) ¿las consultas al corpus pasan por el grafo o por texto plano? (b) ¿`audit/` sigue fuera del índice después de todos los cambios? (c) ¿cuántos nodos/relaciones del grafo son realmente alcanzables desde las skills que lo consultan? (d) ¿hay comunidades huérfanas que nadie consulta?
 
-- [ ] **Paso 1 (test):** `audit/` y `audit/video_ui/` NO aparecen en el índice del grafo (regresión de la regla de aislamiento).
-- [ ] **Paso 2 (test):** una consulta típica de skill ("precedentes de retos de agua") devuelve resultados del grafo en <2 s en máquina local (umbral ajustable; medir, no adivinar).
-- [ ] **Paso 3:** Medir alcance real: porcentaje de nodos referenciados por skills activas. Si hay comunidades muertas, reportarlo como hallazgo P3 (no borrar nada sin permiso del dueño).
-- [ ] **Paso 4:** Commit `test: eficiencia y aislamiento del grafo verificados`.
+- [x] **Paso 1 (test):** `audit/` y `audit/video_ui/` NO aparecen en el índice del grafo (regresión de la regla de aislamiento).
+- [x] **Paso 2 (test):** una consulta típica de skill ("precedentes de retos de agua") devuelve resultados del grafo en <2 s en máquina local (umbral ajustable; medir, no adivinar).
+- [x] **Paso 3:** Medir alcance real: porcentaje de nodos referenciados por skills activas. Si hay comunidades muertas, reportarlo como hallazgo P3 (no borrar nada sin permiso del dueño).
+- [x] **Paso 4:** Commit `test: eficiencia y aislamiento del grafo verificados`.
 
 ---
 
