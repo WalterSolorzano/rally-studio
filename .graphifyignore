@@ -22,3 +22,6 @@ design/ods_data.js
 design/presets.js
 dashboard/data/stats.generated.js
 dashboard/super_agents_rubrics.js
+
+# Zona aislada de mantenimiento: snapshots, log LLM, bloqueos y hallazgos.
+audit/
