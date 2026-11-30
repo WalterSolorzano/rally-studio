@@ -323,6 +323,179 @@ def revisar_mock(mock: dict, brief: dict) -> tuple[dict[str, dict], list[dict]]:
     return (desde_texto(datos) if datos else {}), hallazgos
 
 
+# --- Cruces presupuesto <-> BOM <-> ficha 3D <-> claims (Task 2.3) ---
+
+# Solo las partidas de material deben existir en el BOM; servicios y salarios no.
+_CATEGORIAS_MATERIAL = {"material", "hardware", "componente", "electronica",
+                        "electricidad", "carcasa", "herraje", "insumo", "sensor"}
+
+
+def _costo_partida(p):
+    for k in ("unit_cost_usd", "unit_cost_nio", "unit_cost", "precio_unitario"):
+        v = p.get(k)
+        if v is None:
+            continue
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def costos_declarados(texto, partidas):
+    """Cifra monetaria grande en el texto que no cuadra con el presupuesto verificado.
+
+    Una cifra dicha en el guion/pautado tiene que salir de partidas verificadas
+    (fuente+evidencia). Si no hay ninguna que la respalde, es un hallazgo, no un adorno.
+    """
+    partidas = [p for p in partidas if isinstance(p, dict)] if isinstance(partidas, list) else []
+    subtotales = []
+    total = 0.0
+    for p in partidas:
+        if p.get("verificado") is not True:
+            continue
+        costo = _costo_partida(p)
+        if costo is None:
+            continue
+        try:
+            unidades = float(p.get("units") or 1)
+        except (TypeError, ValueError):
+            unidades = 1.0
+        subtotal = round(unidades * costo, 2)
+        subtotales.append(subtotal)
+        total += subtotal
+    total = round(total, 2)
+    hallazgos = []
+    for valor, datos in extraer(texto).items():
+        if not datos.get("moneda"):
+            continue
+        try:
+            v = float(valor)
+        except ValueError:
+            continue
+        if v < 1000 or "PENDIENTE_VERIFICACION" in texto:
+            continue
+        if total == 0:
+            hallazgos.append({
+                "gravedad": "importante",
+                "que": f"el texto declara ${v:,.0f} y no hay partidas verificadas que lo respalden",
+                "hacer": "verifica el presupuesto (fuente+evidencia) o retira la cifra del texto",
+                "numero": valor,
+            })
+            continue
+        if abs(v - total) <= 0.5 or any(abs(v - s) <= 0.5 for s in subtotales):
+            continue
+        hallazgos.append({
+            "gravedad": "importante",
+            "que": f"el texto declara ${v:,.0f} y el presupuesto verificado suma ${total:,.0f}",
+            "hacer": "unifica la cifra con el presupuesto verificado",
+            "numero": valor,
+        })
+    return hallazgos
+
+
+def materiales_en_bom(partidas, bom):
+    """Partida de material que no existe en el BOM del proyecto (budget/bom.csv)."""
+    if not bom:
+        return []
+    nombres = set()
+    for clave, valor in bom.items():
+        nombres.add(str(clave).strip().lower())
+        if isinstance(valor, dict) and valor.get("nombre"):
+            nombres.add(str(valor["nombre"]).strip().lower())
+    hallazgos = []
+    for p in partidas if isinstance(partidas, list) else []:
+        if not isinstance(p, dict):
+            continue
+        tipo = str(p.get("tipo") or p.get("category") or "").strip().lower()
+        if tipo not in _CATEGORIAS_MATERIAL:
+            continue
+        ident = str(p.get("asset_id") or p.get("bom_ref") or p.get("element") or "").strip().lower()
+        if ident and ident not in nombres:
+            hallazgos.append({
+                "gravedad": "importante",
+                "que": f"la partida '{p.get('element')}' ({tipo}) no existe en budget/bom.csv",
+                "hacer": "agrega el material al BOM o corrige el nombre de la partida",
+            })
+    return hallazgos
+
+
+def material_coincide_ficha(partidas, ficha):
+    """El material de una partida debe coincidir con la ficha 3D del mismo asset."""
+    if not ficha:
+        return []
+    norm = {str(k).strip().lower(): v for k, v in ficha.items() if isinstance(v, dict)}
+    por_nombre = {}
+    for v in norm.values():
+        if v.get("nombre"):
+            por_nombre[str(v["nombre"]).strip().lower()] = v
+    hallazgos = []
+    for p in partidas if isinstance(partidas, list) else []:
+        if not isinstance(p, dict):
+            continue
+        material_p = str(p.get("material") or "").strip().lower()
+        if not material_p:
+            continue
+        fichado = None
+        for k in (str(p.get("asset_id") or "").strip().lower(),
+                  str(p.get("element") or "").strip().lower()):
+            if k and k in norm:
+                fichado = norm[k]
+                break
+            if k and k in por_nombre:
+                fichado = por_nombre[k]
+                break
+        if not fichado:
+            continue
+        material_f = str(fichado.get("material") or "").strip().lower()
+        if material_f and material_f != material_p:
+            hallazgos.append({
+                "gravedad": "importante",
+                "que": f"la partida '{p.get('element')}' usa '{p.get('material')}' y la ficha 3D '{material_f}'",
+                "hacer": "alinea el material de la partida con la ficha 3D",
+            })
+    return hallazgos
+
+
+def claims_sin_url(claims):
+    """Cada claim con stat debe traer su URL de respaldo vigente."""
+    hallazgos = []
+    for c in claims if isinstance(claims, list) else []:
+        if not isinstance(c, dict):
+            continue
+        stat = str(c.get("stat") or "").strip()
+        if not stat:
+            continue
+        url = str(c.get("url") or "").strip()
+        if not (url.startswith("http://") or url.startswith("https://")):
+            hallazgos.append({
+                "gravedad": "menor",
+                "que": f"el claim '{stat[:60]}' no tiene URL de respaldo vigente",
+                "hacer": "agrega la URL de la fuente en research/claims.json",
+            })
+    return hallazgos
+
+
+def _json_list(ruta: pathlib.Path):
+    try:
+        dato = json.loads(ruta.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return []
+    return dato if isinstance(dato, list) else []
+
+
+def _bom_csv(ruta: pathlib.Path):
+    import csv
+    if not ruta.exists():
+        return {}
+    try:
+        with ruta.open(newline="", encoding="utf-8") as f:
+            return {(row.get("asset_id") or f"fila{i}"): row
+                    for i, row in enumerate(csv.DictReader(f))}
+    except OSError:
+        return {}
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     rutas = {
@@ -357,6 +530,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  mock: {len(cifras_mock)} cifras distintas en site/mock_data.json")
 
     hallazgos = hallazgos_mock + comparar(fuentes, ignorar)
+
+    partidas = _json_list(pathlib.Path("budget/budget.json"))
+    if partidas:
+        bom = _bom_csv(pathlib.Path("budget/bom.csv"))
+        ficha = _json(pathlib.Path("design/ficha_3d.json"))
+        hallazgos += materiales_en_bom(partidas, bom)
+        hallazgos += material_coincide_ficha(partidas, ficha)
+        for nombre in ("guion", "narracion"):
+            ruta = rutas.get(nombre)
+            if ruta and ruta.exists() and ruta.suffix.lower() != ".docx":
+                hallazgos += costos_declarados(
+                    ruta.read_text(encoding="utf-8", errors="replace"), partidas)
+    hallazgos += claims_sin_url(_json_list(pathlib.Path("research/claims.json")))
+
     if not hallazgos:
         print("  OK: las cifras coinciden entre los entregables comparados.")
         return 0
