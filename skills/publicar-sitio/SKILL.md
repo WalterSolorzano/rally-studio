@@ -8,6 +8,10 @@ description: Construye y publica la web demo del proyecto en GitHub Pages o Netl
 Esta skill publica la web demo del **proyecto** del equipo. Rally Studio (el workbench)
 se despliega aparte; la exportación a otra IA vive en `skills/_comun/exportar-a-otra-ia.md`.
 
+**El jurado no abre URLs.** El sitio existe para ser capturado en el video y como prueba
+de que el prototipo funciona: la compuerta de calidad es que se vea bien en la captura,
+no que cargue rápido para un visitante.
+
 ## Navegador obligatorio (browser MCP)
 
 Publicar y **verificar** el sitio no se hace sin el navegador.
@@ -16,7 +20,10 @@ Publicar y **verificar** el sitio no se hace sin el navegador.
    Netlify y disparar el deploy. **Nunca pidas tokens ni credenciales.**
 2. Verificación obligatoria tras publicar: abre la URL definitiva en el navegador
    MCP, comprueba que carga, que la consola no tiene errores y guarda una captura
-   (`audit/site/<sha>.png`).
+   (`audit/site/<sha>.png`). **Esa captura es la compuerta de calidad**: protagonista
+   claro, tipografía legible, consola limpia. El blindaje de legibilidad tiene dueña en
+   `skills/modelo-3d-blender/anexos-3d.md` ("Lo que no se lee no existe"); aquí no se
+   repite.
 3. La URL solo cuenta si se vio funcionando; sin captura no se declara publicada.
 4. Si el navegador MCP no está conectado, detente y pide instalar la extensión y
    abrir la sesión.
@@ -81,6 +88,10 @@ de disparar el primer screenshot. Resumen de lo que ahí se exige: limpiar el ru
 antes de capturar, marco de navegador o bisel de teléfono, texto fuera de la imagen,
 nada de fundidos, una carpeta de salida por pieza y revisar el PNG con el ojo.
 
+**Puente con el video:** las capturas salen del sitio publicado y verificado, y
+corresponden al mismo estado que se publicó. Nunca se captura una versión y se publica
+otra.
+
 ## Reglas
 
 - Nunca publiques credenciales, `.env`, `scripts/freellmapi.key` ni el buzón de propuestas.
@@ -89,23 +100,14 @@ nada de fundidos, una carpeta de salida por pieza y revisar el PNG con el ojo.
 - No cambies el diseño del sitio en esta skill; eso es `propuesta-identidad` y
   `propuesta-producto`.
 
-## Cómo sugerir un título o nombre de proyecto o producto
-Compartido: `skills/_comun/nombres.md`. Léelo antes de aplicar esta sección.
+## Compartido (leer antes de aplicar)
 
-## Cómo enseñar visualmente
-Compartido: `skills/_comun/ensenanza-visual.md`. Léelo antes de aplicar esta sección.
-
-## Cómo redactar guiones cuidando la pronunciación y el orden de palabras
-Compartido: `skills/_comun/guiones.md`. Léelo antes de aplicar esta sección.
-
-## Cómo resolver volumen sin pedir un modelo 3D
-Compartido: `skills/_comun/recetas-visuales.md`. Léelo antes de aplicar esta sección.
-
-## Cómo crear modelos 3D (referencia)
-Compartido: `skills/_comun/modelos-3d.md`. Léelo antes de aplicar esta sección.
-
-## Cómo sugerir elementos gráficos
-Compartido: `skills/_comun/elementos-graficos.md`. Léelo antes de aplicar esta sección.
+- Nombres: `skills/_comun/nombres.md`.
+- Enseñanza visual: `skills/_comun/ensenanza-visual.md`.
+- Guiones: `skills/_comun/guiones.md`.
+- Volumen sin 3D: `skills/_comun/recetas-visuales.md`.
+- Modelos 3D: `skills/_comun/modelos-3d.md`.
+- Elementos gráficos: `skills/_comun/elementos-graficos.md`.
 
 ## Punteros
 
