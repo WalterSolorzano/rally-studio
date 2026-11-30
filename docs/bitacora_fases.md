@@ -155,4 +155,8 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
 - **2026-11-29 — `scripts/salud.py`.** Checklist de activación en un comando: corre smoke,
   tests y `arsenal.py check-todo` y resume `OK|CON_ADVERTENCIAS|CRITICO`. `--inicio` imprime
   el saludo de §5; el veredicto sale de `estado()`, nunca hardcodeado. También `python arsenal.py salud`.
+- **2026-11-29 — `scripts/limites.py`.** Lista negra de contención (no sandbox):
+  `puede_ejecutar()` normaliza y rechaza `rm -rf`, `Remove-Item -Recurse`, `DROP`,
+  `git reset --hard`, `git push --force`, `format`, `del /f`, `mkfs`. `es_sagrada()` protege
+  las cinco rutas intocables. `protocolo_no_se()`/`protocolo_error()` devuelven el texto de §6.
 
