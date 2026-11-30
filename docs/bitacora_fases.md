@@ -152,4 +152,7 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
 - **2026-11-29 — spec de mantenimiento versionada.** El mega prompt del Ingeniero de
   Mantenimiento vive en `docs/AGENT_PROMPT.md` (§1–§7). Manda sobre el código y se
   actualiza solo vía §4. Base de las fases del plan `docs/superpowers/plans/2026-11-29-mantenimiento-rally-studio.md`.
+- **2026-11-29 — `scripts/salud.py`.** Checklist de activación en un comando: corre smoke,
+  tests y `arsenal.py check-todo` y resume `OK|CON_ADVERTENCIAS|CRITICO`. `--inicio` imprime
+  el saludo de §5; el veredicto sale de `estado()`, nunca hardcodeado. También `python arsenal.py salud`.
 

@@ -382,6 +382,16 @@ def cmd_todo(args: argparse.Namespace) -> int:
     return 1 if any(resultados.values()) else 0
 
 
+def cmd_salud(args: argparse.Namespace) -> int:
+    import importlib.util
+    ruta = RAIZ / "scripts" / "salud.py"
+    spec = importlib.util.spec_from_file_location("salud_mod", ruta)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    argv = ["--inicio"] if getattr(args, "inicio", False) else []
+    return mod.main(argv)
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="arsenal.py",
@@ -436,6 +446,10 @@ def construir_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("status", help="Resume el registro")
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("salud", help="Checklist de activacion en un comando")
+    p.add_argument("--inicio", action="store_true", help="Mensaje de bienvenida al dueno")
+    p.set_defaults(func=cmd_salud)
 
     return parser
 
