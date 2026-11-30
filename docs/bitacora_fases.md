@@ -173,4 +173,7 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
 - **2026-11-29 — `scripts/llm_limite.py`.** Ventana deslizante por usuario y global
   (`RALLY_AI_USER/GLOBAL_RATE_LIMIT`). P0 no se bloquea por el global. `corpus_responde()`
   contesta desde `brain/` sin consumir cuota.
+- **2026-11-29 — `scripts/llm_reporte.py`.** Reporte diario (tokens, costo, desglose por agente,
+  fallos por rate limit) desde `audit/llm_calls.jsonl`; escribe `audit/llm_resumen_hoy.json`.
+  Archivo ausente o fecha sin datos → ceros, exit 0.
 
