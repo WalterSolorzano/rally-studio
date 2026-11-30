@@ -5,6 +5,9 @@ description: Construye y publica la web demo del proyecto en GitHub Pages o Netl
 
 # Publicar la web demo del proyecto
 
+Esta skill publica la web demo del **proyecto** del equipo. Rally Studio (el workbench)
+se despliega aparte; la exportación a otra IA vive en `skills/_comun/exportar-a-otra-ia.md`.
+
 ## Navegador obligatorio (browser MCP)
 
 Publicar y **verificar** el sitio no se hace sin el navegador.
@@ -85,32 +88,6 @@ nada de fundidos, una carpeta de salida por pieza y revisar el PNG con el ojo.
 - No publiques sin que el usuario lo haya pedido explícitamente.
 - No cambies el diseño del sitio en esta skill; eso es `propuesta-identidad` y
   `propuesta-producto`.
-
-## Generación de prompts para llevar el sitio a otra IA
-
-Cuando el usuario quiera exportar el sitio o su contenido a otra IA
-(OpenAI, Claude, Gemini, OpenCode, Antigravity…), genera el prompt con esta
-estructura:
-
-```
-Rol: publicador de web demo para rally de innovación.
-Contexto: Proyecto <project_name>, certamen <rally_type>, sitio <site_url>.
-Entrada: `site/index.html`, `site/tokens.css`, `brief.json`.
-Tarea: Verificar que el sitio existe, abre bien en local, no tiene rutas
-  absolutas rotas, no tiene datos personales, y preparar el despliegue a
-  GitHub Pages o Netlify.
-Restricciones:
-  - El nombre del proyecto sale de `brief.json`, no está escrito a mano.
-  - No publiques credenciales, `.env`, `scripts/freellmapi.key` ni el buzón
-    de propuestas.
-  - No inventes una URL: si no se publicó, no hay link.
-  - No publiques sin que el usuario lo haya pedido explícitamente.
-  - Sin emojis, sin degradados estilo IA, sin glassmorphism.
-  - Idioma: español.
-Formato de salida: JSON con claves proyecto, sitio_existe, abre_local,
-  rutas_rotas, datos_personales, nombre_desde_brief, url_publicada, despliegue.
-Idioma: español.
-```
 
 ## Cómo sugerir un título o nombre de proyecto o producto
 Compartido: `skills/_comun/nombres.md`. Léelo antes de aplicar esta sección.
