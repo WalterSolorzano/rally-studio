@@ -182,4 +182,6 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   nunca se mata). `gpu_lock.py` no se modificó (< 50 líneas en otros archivos).
 - **2026-11-29 — `scripts/pool_acotado.py`.** Envoltorio de `ThreadPoolExecutor` con techo 8;
   `crear(9)` lanza `ValueError`, `crear(2)` no excede 2 concurrentes.
+- **2026-11-29 — `packaging/capas.json`.** Manifiesto core/extensiones/experimental. Blender,
+  Vox y Chatterbox quedan en `extensiones`, nunca en `core`; `brain/corpus` va en `descarga_diferida`.
 

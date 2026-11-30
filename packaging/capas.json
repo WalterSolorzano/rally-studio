@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "core": [
+    {"ruta": "runtime/python", "tamano_mb": 60, "red": false},
+    {"ruta": "scripts/", "tamano_mb": 2, "red": false},
+    {"ruta": "arsenal.py", "tamano_mb": 0.1, "red": false},
+    {"ruta": "smoke.py", "tamano_mb": 0.1, "red": false},
+    {"ruta": "checks/", "tamano_mb": 0.2, "red": false},
+    {"ruta": "scripts/verificar_frontera.py", "tamano_mb": 0.1, "red": false},
+    {"ruta": "scripts/verificar_identidad.py", "tamano_mb": 0.1, "red": false},
+    {"ruta": "skills/propuesta-identidad", "tamano_mb": 0.5, "red": false},
+    {"ruta": "skills/propuesta-producto", "tamano_mb": 0.5, "red": false},
+    {"ruta": "skills/publicar-sitio", "tamano_mb": 0.3, "red": false},
+    {"ruta": "skills/auditar-entregable", "tamano_mb": 0.3, "red": false},
+    {"ruta": "skills/orquestador", "tamano_mb": 0.3, "red": false},
+    {"ruta": "bin/ffmpeg", "tamano_mb": 80, "red": false},
+    {"ruta": "bin/ffprobe", "tamano_mb": 80, "red": false},
+    {"ruta": "bin/cloudflared", "tamano_mb": 40, "red": false}
+  ],
+  "extensiones": {
+    "blender": [
+      {"ruta": "bin/blender", "tamano_mb": 6000, "red": true}
+    ],
+    "voz_vox": [
+      {"ruta": "bin/vox_tts", "tamano_mb": 2500, "red": true}
+    ],
+    "chatterbox": [
+      {"ruta": "bin/chatterbox", "tamano_mb": 3000, "red": true}
+    ],
+    "traduccion": [
+      {"ruta": "models/translation", "tamano_mb": 1200, "red": true}
+    ]
+  },
+  "experimental": [
+    {"ruta": "brain/corpus/graphify-out", "tamano_mb": 40, "red": false}
+  ],
+  "descarga_diferida": [
+    "brain/corpus",
+    "brain/corpus/graphify-out"
+  ]
+}
