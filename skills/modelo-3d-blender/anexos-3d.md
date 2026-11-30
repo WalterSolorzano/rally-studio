@@ -35,25 +35,35 @@ activan o se usan, no se instalan.
 
 ### Cuándo usar cada plugin (y para qué es bueno)
 
-| Herramienta | Cuándo usarla | Para qué es buena |
-|---|---|---|
-| `cad-sketcher` | pieza de producto con medidas exactas del BOM | bocetos CAD con restricciones; cotas reales, nada a ojo |
-| `bonsai` (BlenderBIM) | edificio o infraestructura con datos | IFC estructurado: muros, losas, puertas con datos reales de construcción |
-| `building-tools` | edificio paramétrico rápido | genera pisos/ventanas/puertas; alternativa ligera a Bonsai |
-| `sverchok` | patrones y estructuras complejas | diseño paramétrico por nodos (modular) |
-| `sun-position` | luz exterior realista | sol por hora y lugar, sin costo |
-| `node-wrangler` | materiales y shaders | acelera el flujo de nodos; materiales más ricos en menos pasos |
-| `tissue` | celosías, teselados, retículas | orgánico estructural computacional |
-| `blendergis` | terreno o ciudad real del municipio piloto | contexto geográfico real (zona pequeña) |
-| `blosm` | manzana o barrio OSM | contexto urbano (moderado; ciudad entera no) |
-| `camera-shakify` | cámara a mano natural | movimiento realista, casi sin costo |
-| `decimate` | malla pesada, bajar carga | reduce polígonos sin destruir (ver *Polígonos y LOD*) |
-| `polyhaven` | HDRI y materiales CC0 | iluminación y materiales reales |
-| `geonodes` | variantes paramétricas | discurso modular/replicable |
-| `mpfb2` | personas en escena | figuras humanas libres, licencia limpia |
-| `rigify` | animar personaje | rig incluido en Blender |
-| `gltf-export` | asset para la web demo | un modelo sirve para render y web; flujo GLB → visor three.js → captura en `SKILL.md` → "Del render a la web" |
-| `blender-mcp` | iterar geometría en vivo con el humano | control interactivo; exige permiso |
+Árbol rápido de decisión, antes de mirar la tabla:
+
+- producto con medidas del BOM → `cad-sketcher` + `node-wrangler`
+- edificio o infraestructura → `bonsai` o `building-tools`
+- contexto geográfico real del municipio → `blendergis` / `blosm`
+- personas en escena → `mpfb2`
+- el asset va a la web demo → `gltf-export`
+- luz exterior realista → `sun-position`
+- no cae en ninguno → `node-wrangler` + `polyhaven`
+
+| Herramienta | Cuándo usarla | Para qué es buena | Trampa común |
+|---|---|---|---|
+| `cad-sketcher` | pieza de producto con medidas exactas del BOM | bocetos CAD con restricciones; cotas reales, nada a ojo | no admite restricciones en cadena; resuelve el boceto por partes |
+| `bonsai` (BlenderBIM) | edificio o infraestructura con datos | IFC estructurado: muros, losas, puertas con datos reales de construcción | el IFC no es malla normal: sin booleanos directos |
+| `building-tools` | edificio paramétrico rápido | genera pisos/ventanas/puertas; alternativa ligera a Bonsai | — |
+| `sverchok` | patrones y estructuras complejas | diseño paramétrico por nodos (modular) | — |
+| `sun-position` | luz exterior realista | sol por hora y lugar, sin costo | — |
+| `node-wrangler` | materiales y shaders | acelera el flujo de nodos; materiales más ricos en menos pasos | — |
+| `tissue` | celosías, teselados, retículas | orgánico estructural computacional | — |
+| `blendergis` | terreno o ciudad real del municipio piloto | contexto geográfico real | solo zonas < 1 km²; lo demás no termina de cargar |
+| `blosm` | manzana o barrio OSM | contexto urbano (moderado) | ciudad entera congela Blender |
+| `camera-shakify` | cámara a mano natural | movimiento realista, casi sin costo | — |
+| `decimate` | malla pesada, bajar carga | reduce polígonos sin destruir (ver *Polígonos y LOD*) | verificar la silueta antes de aplicar |
+| `polyhaven` | HDRI y materiales CC0 | iluminación y materiales reales | — |
+| `geonodes` | variantes paramétricas | discurso modular/replicable | — |
+| `mpfb2` | personas en escena | figuras humanas libres, licencia limpia | — |
+| `rigify` | animar personaje | rig incluido en Blender | — |
+| `gltf-export` | asset para la web demo | un modelo sirve para render y web; flujo GLB → visor three.js → captura en `SKILL.md` → "Del render a la web" | — |
+| `blender-mcp` | iterar geometría en vivo con el humano | control interactivo; exige permiso | — |
 
 - **Blender Extensions** (`blender --command extension install <id>`): vía
   oficial para instalar addons; preferirla sobre descargas manuales.
@@ -70,6 +80,9 @@ activan o se usan, no se instalan.
 - Texturas 1K–2K (no 8K); bajar resolución del render al 50 % en pruebas.
 - Evitar simulaciones pesadas (fluidos, partículas, Molecular Plus) y
   subdivisiones altas.
+- **Techo de VRAM:** si `env.json` declara menos de 6 GB de VRAM, nunca fluidos,
+  partículas > 1000, subdivisión > 3 niveles ni texturas > 2K. El `draft` debe
+  completar sin OOM; si no, baja el tier antes de tocar la escena.
 
 ### Polígonos y LOD (reducir carga sin perder calidad)
 
@@ -94,6 +107,23 @@ dónde el detalle no se ve. Es un bucle, no un clic:
 5. **LOD por tier**: en `draft`/`revisar` usa subdivisión y resolución bajas;
    sube solo en `final`. El mismo `.blend` sirve para todo: nunca se destruye la
    versión de alta.
+
+### Lo que no se lee no existe (antes de declarar entregable)
+
+Checklist que todo render o captura pasa antes de entregarse. Si un elemento no
+comunica qué es, o se arregla o se quita; no se deja "porque está ahí".
+
+- **Texto legible**: rótulo con tamaño mínimo relativo al frame, contraste ≥ 4.5:1
+  contra su fondo, sin clipping ni palabras cortadas.
+- **Nada invisible**: ningún elemento con color igual al fondo, ni opacidad que lo
+  borre, ni texto detrás de otro.
+- **Nada roto sin aviso**: texturas que no cargaron (el rosa/magenta en Blender es
+  textura ausente), íconos vacíos, etiquetas sin contenido. Una textura perdida no
+  se disimula: se reasigna ruta o se elimina la pieza.
+- **Protagonista identificable en 3 segundos**: si hay que explicarlo, no se leyó.
+
+La misma regla la vigila `scripts/probar_diseno.py` sobre el sitio; aquí se aplica
+a lo que ve la cámara.
 
 ### Arquitectura modular del build (subagentes)
 
