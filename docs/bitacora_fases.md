@@ -162,4 +162,7 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
 - **2026-11-29 — `scripts/contaminacion.py`.** Escáner de montos, secretos y nombres demo.
   `design/` y `plantillas/` salen limpios (0). `research/` marca 39 montos que son **claims con
   fuente** (permitidos, no contaminación): el escáner es de archivos base, no del corpus.
+- **2026-11-29 — `scripts/pivote.py`.** Pivote limpio: `snapshot()` copia el brief a
+  `audit/pivots/<sello>_brief.json` sin sobrescribir; `reiniciar_compuertas()` pone los `has_*`
+  en `False` conservando el histórico. Modo dual (`brief_alt.json`) aborta con `ValueError`.
 
