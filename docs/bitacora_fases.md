@@ -186,4 +186,6 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   Vox y Chatterbox quedan en `extensiones`, nunca en `core`; `brain/corpus` va en `descarga_diferida`.
 - **2026-11-29 — `scripts/install_extension.py`.** Instala una extensión del manifiesto; extensión
   desconocida o descarga fallida → `ok=False` sin tocar el CORE. `--dry-run` por defecto, `--si` real.
+- **2026-11-29 — `scripts/verificar_instalacion.py`.** Preflight: CORE exige 2 GB, Blender 8 GB;
+  RAM < 8 GB es aviso (`advertencias()`), nunca bloqueo.
 
