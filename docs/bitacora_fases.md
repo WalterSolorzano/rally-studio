@@ -188,4 +188,7 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   desconocida o descarga fallida → `ok=False` sin tocar el CORE. `--dry-run` por defecto, `--si` real.
 - **2026-11-29 — `scripts/verificar_instalacion.py`.** Preflight: CORE exige 2 GB, Blender 8 GB;
   RAM < 8 GB es aviso (`advertencias()`), nunca bloqueo.
+- **2026-11-29 — `scripts/ronda.py`.** Seis rondas de auditoría (verdad, contaminación, frontera,
+  fases, dependencias, skills). Repo vacío → P3; hex inyectado en `site/` → P0 con archivo:línea;
+  skill con script inexistente → P1. `--todas` escribe `audit/hallazgos/YYYY-MM-DD.md` sin tocar código.
 
