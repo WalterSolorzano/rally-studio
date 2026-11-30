@@ -386,18 +386,27 @@
 
 ### Tarea 7.2: Verificación final de aceptación
 
-- [ ] `python smoke.py` → **6/6**
-- [ ] `python -m pytest tests -q` → **0 fallos**. Ojo: la línea base real del 2026-11-29 es `2 failed, 996 passed, 1 error` (ver "Deuda de línea base"), así que esto exige arreglar esos tres primero.
-- [ ] `python arsenal.py check-todo` → las 4 REVISAR esperadas por repo vacío, y **PASA** en producto/identidad/frontera/diseño
-- [ ] `python scripts/salud.py` → `CON_ADVERTENCIAS`, nunca `CRITICO`
-- [ ] `python scripts/ronda.py --todas` → 0 hallazgos `P0` abiertos
-- [ ] `python scripts/llm_reporte.py` → responde en ceros sin error
-- [ ] `git status` limpio o solo `audit/` (ignorado)
-- [ ] Entrada de cierre en `docs/bitacora_fases.md`
+- [x] `python smoke.py` → **6/6**
+- [x] `python -m pytest tests -q` → **0 fallos**: `1064 passed in 164.60s` (0 failed, 0 error). La deuda de línea base ya no reproduce; ver nota abajo.
+- [x] `python arsenal.py check-todo` → las 4 REVISAR esperadas por repo vacío, y **PASA** en producto/identidad/frontera/diseño
+- [x] `python scripts/salud.py` → `CON_ADVERTENCIAS`, nunca `CRITICO`
+- [x] `python scripts/ronda.py --todas` → 0 hallazgos `P0` abiertos (`Hallazgos: 1 (P0=0)`; el único es el P3 de repo vacío)
+- [x] `python scripts/llm_reporte.py` → responde en ceros sin error (exit 0)
+- [x] `git status` limpio o solo `audit/` (ignorado)
+- [x] Entrada de cierre en `docs/bitacora_fases.md`
+
+**Resultado del cierre (2026-11-29):** 20 tareas, 7 fases, 24 commits. La única corrección de
+fondo que salió de esta verificación fue la ronda 3: marcaba 275 `P0` falsos sobre `site/`
+(fallbacks `var(--token, #hex)` y el kit `site/diseno/`, que tiene paleta propia). Corregido con
+tests; un hex literal fuera de esos dos casos sigue siendo `P0`.
 
 ---
 
 ## Deuda de línea base (hallazgos del 2026-11-29, antes de ejecutar)
+
+> **Estado al cierre:** no reproduce. La corrida final dio `1064 passed`, 0 failed, 0 error.
+> `brief.json` está en blanco en HEAD (los nombres `X`/`x` eran de una copia de trabajo) y
+> `tests/test_paquete_limpio.py` pasa. Se deja el registro original como historial.
 
 Salida real de `python -m pytest tests -q --tb=line` (213 s):
 

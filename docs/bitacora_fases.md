@@ -203,4 +203,8 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   `var(--rs-primary, #0866F5)` es patrón de token válido y `site/diseno/` es el kit con paleta
   propia del producto, no identidad ajena. Ahora ignora los fallbacks de `var()` y las carpetas
   con paleta propia (`_PALETA_PROPIA`); un hex literal en el resto del sitio sigue siendo P0.
+- **2026-11-29 — cierre del plan de mantenimiento.** 20 tareas / 7 fases completadas. Aceptación:
+  smoke 6/6, `pytest tests -q` = 1064 passed, `check-todo` con las 4 REVISAR esperadas de repo
+  vacío y PASA en producto/identidad/frontera/diseño, `salud.py` = CON_ADVERTENCIAS,
+  `ronda.py --todas` = 0 P0, `llm_reporte.py` en ceros, `git status` sin cambios ajenos al plan.
 
