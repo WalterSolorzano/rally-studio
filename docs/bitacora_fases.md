@@ -244,3 +244,24 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   C\,250.00 + evidencia PNG en audit/; partida sin fuente → null + [PENDIENTE_VERIFICACION].
   Video UI de fixture (zoom_in + click + orbit_3d) = 6.52 s ≤120 s, paleta vacía porque el
   proyecto aún no aprueba identidad (sin color ajeno).
+
+- **2026-11-29 — plan consolidado de corrección de skills (6 fases / 30 tareas).**
+  Fase 0: se separó el plano Rally System del plano Proyecto; la generación de prompts para
+  otra IA salió de `publicar-sitio` a `skills/_comun/exportar-a-otra-ia.md`.
+  Fase 1: `modelo-3d-blender` gana la Ley del producto primero y el orden obligatorio; se
+  fuerza en el shotlist con `plano: producto|contexto` + `depends_on` (`build_shotlist.py`
+  falla si una toma de contexto no depende del producto); nuevo `scripts/audit_colisiones.py`
+  (AABB, enganchado al paso 12); `coherencia.materiales_ficha_3d` cruza la ficha 3D con el
+  presupuesto; protocolo 3D→2D y GLB < 5 MB solo informativo.
+  Fase 2: `anexos-3d.md` con árbol de decisión, techo de VRAM < 6 GB, columna trampa común y
+  la sección «Lo que no se lee no existe» (contraste ≥ 4.5:1, texturas rosa, protagonista en 3 s).
+  Fase 3: `propuesta-identidad` sirve tabla comparativa de las 6 variantes `fx-*` y el humano
+  elige; veto de estilos por público; logo con color obligatorio = aviso (se ajusta el fondo).
+  Fase 4: `publicar-sitio` reenfocado a la captura (el jurado no abre URLs) y recortado.
+  Fase 5: `verificar_producto.py` exige que la pantalla `primero: true` referencie al
+  protagonista; G5 liga la captura a la maqueta aprobada.
+  Descartado: meta tags/og:image, thumbnail 640×360 como check aparte, GLB como bloqueo.
+  Aceptación: smoke 6/6; `pytest tests -q` 1156 passed; check-todo PASA en
+  producto/identidad/frontera/diseno/precios (REVISAR solo en repo vacío); ronda --todas 0 P0.
+  Hallazgo colateral corregido: `llm_queue` tenía una carrera real (`min`+`remove` sin
+  lock) que rompía el drenaje concurrente ~20 % de las corridas; ahora serializado.
