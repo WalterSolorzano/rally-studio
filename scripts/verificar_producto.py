@@ -48,19 +48,29 @@ def _texto(valor) -> bool:
     return isinstance(valor, str) and len(valor.strip()) >= 2
 
 
-def _palabras(texto) -> set:
-    limpio = "".join(c if c.isalnum() or c.isspace() else " " for c in _plano(texto))
-    return {w for w in limpio.split() if len(w) >= 4}
+_VACIAS = {"de", "la", "el", "los", "las", "un", "una", "con", "del", "que",
+           "por", "para", "en", "y", "o", "su", "al"}
+
+
+def _palabras(texto, minimo: int = 4) -> set:
+    """Palabras comparables; `minimo` baja a 2 solo para el protagonista."""
+    limpio = "".join(c if c.isalnum() or c.isspace() else " " for c in str(texto or ""))
+    salida = set()
+    for w in limpio.split():
+        if len(w) >= minimo or (len(w) >= 2 and w.isupper()):
+            salida.add(_plano(w))
+    return salida - _VACIAS
 
 
 def _referencia_protagonista(pantalla: dict, protagonista: str) -> bool:
-    """La pantalla nombra al protagonista, o declara el suyo."""
+    """La pantalla nombra al protagonista, o declara uno emparentado con el."""
+    propias = _palabras(protagonista, minimo=2)
     propio = pantalla.get("protagonista")
-    if propio is True or _texto(propio):
-        return True
+    if _texto(propio):
+        return bool(_palabras(propio) & propias)
     texto = " ".join(str(pantalla.get(c) or "")
                      for c in ("id", "muestra", "accion_simulada"))
-    return bool(_palabras(protagonista) & _palabras(texto))
+    return bool(_palabras(texto) & propias)
 
 
 def verificar(plan: dict) -> None:

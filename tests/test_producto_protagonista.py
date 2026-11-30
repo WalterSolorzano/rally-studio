@@ -69,3 +69,23 @@ def test_pantalla_puede_declarar_su_protagonista(tmp_path):
     plan["pantallas"][0]["protagonista"] = "telefono"
     r = correr(tmp_path, plan)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_protagonista_propio_ajeno_falla(tmp_path):
+    plan = json.loads(json.dumps(PLAN))
+    plan["pantallas"][0]["muestra"] = "mapa de la ciudad"
+    plan["pantallas"][0]["accion_simulada"] = "arrastrar el pin"
+    plan["pantallas"][0]["protagonista"] = "satelite"
+    r = correr(tmp_path, plan)
+    assert r.returncode == 1, r.stdout
+    assert "no referencia al protagonista" in r.stdout
+
+
+def test_protagonista_booleano_no_basta(tmp_path):
+    plan = json.loads(json.dumps(PLAN))
+    plan["pantallas"][0]["muestra"] = "mapa de la ciudad"
+    plan["pantallas"][0]["accion_simulada"] = "arrastrar el pin"
+    plan["pantallas"][0]["protagonista"] = True
+    r = correr(tmp_path, plan)
+    assert r.returncode == 1, r.stdout
+    assert "no referencia al protagonista" in r.stdout
