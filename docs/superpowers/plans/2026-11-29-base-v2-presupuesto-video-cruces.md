@@ -314,11 +314,11 @@
 - Leer: `scripts/llm_queue.py`, `scripts/llm_limite.py` (NO reescribir todavía)
 - Crear: `tests/test_llm_queue_concurrente.py`
 
-- [ ] **Paso 1 (test):** 10 hilos simulando 10 usuarios encolan a la vez → ningún ticket perdido, aging funciona, P0 de cualquier usuario sale antes que P3 de otro.
-- [ ] **Paso 2 (test):** límite por usuario (20/hora) independiente entre usuarios: usuario A agotado no bloquea a usuario B.
-- [ ] **Paso 3 (test):** límite global respetado: al alcanzarlo, P3 hace backoff pero P0 sigue pasando.
-- [ ] **Paso 4:** Si los tests pasan con la implementación existente → anotar en bitácora "YA_CUMPLE, sin cambios" y saltar 5.2. Si fallan → 5.2 extiende (no reescribe).
-- [ ] **Paso 5:** Commit `test: cola llm bajo concurrencia de 10 usuarios`.
+- [x] **Paso 1 (test):** 10 hilos simulando 10 usuarios encolan a la vez → ningún ticket perdido, aging funciona, P0 de cualquier usuario sale antes que P3 de otro.
+- [x] **Paso 2 (test):** límite por usuario (20/hora) independiente entre usuarios: usuario A agotado no bloquea a usuario B.
+- [x] **Paso 3 (test):** límite global respetado: al alcanzarlo, P3 hace backoff pero P0 sigue pasando.
+- [x] **Paso 4:** Si los tests pasan con la implementación existente → anotar en bitácora "YA_CUMPLE, sin cambios" y saltar 5.2. Si fallan → 5.2 extiende (no reescribe).
+- [x] **Paso 5:** Commit `test: cola llm bajo concurrencia de 10 usuarios`.
 
 ### Tarea 5.2: Correcciones mínimas a la cola (solo si 5.1 falló)
 
@@ -335,10 +335,10 @@
 - `llm_reporte.por_usuario() -> dict` — desglose por los hasta-10 usuarios: tokens, costo, llamadas denegadas, tiempo medio en cola.
 - `llm_reporte.proyeccion() -> dict` — al ritmo actual, ¿el presupuesto de $2–5 USD aguanta hasta el cierre del rally? Si no, aviso P1 al dueño por el buzón de `bloqueos.py` (respetando ventana horaria).
 
-- [ ] **Paso 1 (test):** fixture con 3 usuarios → desglose correcto por usuario, suma cuadra a 6 decimales.
-- [ ] **Paso 2 (test):** proyección con consumo alto → genera aviso; con consumo bajo → silencio.
-- [ ] **Paso 3:** Implementar extendiendo `llm_reporte.py`.
-- [ ] **Paso 4:** Commit `feat: observabilidad por usuario y proyeccion de costo`.
+- [x] **Paso 1 (test):** fixture con 3 usuarios → desglose correcto por usuario, suma cuadra a 6 decimales.
+- [x] **Paso 2 (test):** proyección con consumo alto → genera aviso; con consumo bajo → silencio.
+- [x] **Paso 3:** Implementar extendiendo `llm_reporte.py`.
+- [x] **Paso 4:** Commit `feat: observabilidad por usuario y proyeccion de costo`.
 
 ---
 

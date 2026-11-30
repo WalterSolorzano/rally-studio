@@ -230,3 +230,8 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   solucion, tipo de sitio y recorrido del video; mapa de cruces pasa a CUBIERTO. Grafo medido:
   0 nodos de audit/, consulta tipica ~7 ms, 19.8% de nodos alcanzables; comunidades huerfanas
   registradas como P3 en docs/grafo-uso.md (no se borra nada).
+
+- **2026-11-29 — Fase 5 (cola 10 concurrentes).** 5.1 YA_CUMPLE: la cola y los limites ya
+  resisten 10 usuarios (tests/test_llm_queue_concurrente.py, 15 corridas sin fallo); 5.2 no
+  hace falta. 5.3 observabilidad por usuario y proyeccion de costo con aviso P1 por el buzon
+  cuando el ritmo supera el presupuesto.
