@@ -28,6 +28,7 @@ FAMILIA = re.compile(r"font-family:\s*([^;}]+)")
 ESPACIO = re.compile(r"(?:padding|margin|gap)(?:-[a-z]+)?:\s*([^;}]+)")
 PX = re.compile(r"(-?\d+(?:\.\d+)?)px")
 STROKE = re.compile(r"stroke-width=\"([\d.]+)\"")
+STROKE_MIN = 1.5  # 6.5: ningun trazo bajo 1.5 px se ve tras comprimir a 1080p
 PLANTILLA_CARD = re.compile(r"\b(?:tarjeta|card)(?:[-_][a-z0-9-]+)?\b")
 PROTAGONISTAS = (".protagonista", ".bisel", ".ventana", ".visor-marco", ".hero")
 METADATOS = (".tablero", ".ficha", ".lateral", ".panel")
@@ -140,6 +141,10 @@ def revisar(raiz: pathlib.Path, tipo: str = "landing") -> list[str]:
         trazos = set(STROKE.findall(texto))
         if len(trazos) > 1:
             fallos.append(f"{nombre}: trazos de icono desiguales ({', '.join(sorted(trazos))})")
+        finos = sorted({t for t in trazos if float(t) < STROKE_MIN})
+        if finos:
+            fallos.append(f"{nombre}: trazo bajo {STROKE_MIN:g}px ({', '.join(finos)}) "
+                          f"se pierde tras comprimir a 1080p")
         for selector in PROTAGONISTAS:
             clase = selector.lstrip(".")
             patron = re.compile(rf"class=\"[^\"]*\b{re.escape(clase)}\b")

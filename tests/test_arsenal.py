@@ -177,6 +177,28 @@ def test_limites_desde_plantilla(tmp_path):
     limites = campo_chars.limites_desde_plantilla(ruta)
     assert limites == {"problema": 1100, "impacto": 1400}
 
+def test_campo_no_cuenta_las_marcas_de_rubrica(tmp_path):
+    """La marca [[rubrica: ...]] declara cobertura; no gasta el tope del campo."""
+    import docx
+
+    cuerpo = "x" * 160
+    marca = " [[rubrica: b1 b2 b3 c1 c2 c3 c4]]"
+    ruta = tmp_path / "pautado.docx"
+    doc = docx.Document()
+    doc.add_paragraph("{SEC_IMPACTO}" + cuerpo + marca + "{SEC_END}")
+    doc.save(str(ruta))
+
+    _, conteos = campo_chars.revisar(ruta, tmp_path / "sin_plantilla.docx")
+    assert conteos["impacto"] == len(cuerpo)
+
+
+def test_campo_marca_sola_no_infla_ni_vacia(tmp_path):
+    """Una seccion con texto y su marca: el conteo es solo el texto."""
+    cuerpo = "La bomba solar se instala en dos puntos."
+    texto = "{SEC_SOLUCION}" + cuerpo + "[[rubrica: b1]]{SEC_END}"
+    assert campo_chars.contar(texto)["solucion"] == len(cuerpo)
+
+
 def test_nacional_no_aplica_topes_de_latam(tmp_path):
     """El Rally Nacional no fija tope: un texto largo no puede salir excedido."""
     assert campo_chars.limites_para("nacional") == {}

@@ -10,6 +10,7 @@ de diagnostico. Tambien detecta si el archivo no tiene pista de audio.
 """
 from __future__ import annotations
 
+import json
 import os
 import pathlib
 import re
@@ -17,8 +18,16 @@ import shutil
 import subprocess
 import sys
 
+_RAIZ = pathlib.Path(__file__).resolve().parents[1]
+if str(_RAIZ / "scripts") not in sys.path:
+    sys.path.insert(0, str(_RAIZ / "scripts"))
+
+from comun import WPM  # noqa: E402
+
 LIMITE_S = 120.0
 MARGEN_S = 119.0  # por debajo de esto se duerme tranquilo
+TOLERANCIA_RITMO = 0.10  # cuanto puede desviarse el ppm medido del plan
+MANIFEST_VOZ = "voice_manifest.json"
 
 _DURATION_RE = re.compile(r"Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)")
 _AUDIO_RE = re.compile(r"Stream #\d+:\d+.*?Audio:", re.IGNORECASE)
@@ -111,6 +120,40 @@ def medir(ruta: pathlib.Path) -> tuple[float | None, bool, str]:
     return None, False, "sin ffmpeg/ffprobe"
 
 
+def revisar_ritmo(ruta: pathlib.Path) -> list[dict]:
+    """El ppm que de verdad salio frente al que el guion supone.
+
+    Sin manifest no hay dato, y sin dato no hay hallazgo: este check no adivina.
+    Una pista simulada (metronomo) no mide voz; su ppm es fabricado y se ignora.
+    """
+    manifest = ruta.parent / MANIFEST_VOZ
+    if not manifest.exists():
+        return []
+    try:
+        datos = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if datos.get("simulado"):
+        return []
+    palabras = datos.get("palabras")
+    segundos = datos.get("segundos")
+    if not palabras or not segundos:
+        return []
+    ppm = datos.get("ppm") or (palabras / segundos * 60)
+    desvio = (ppm - WPM) / WPM
+    if abs(desvio) <= TOLERANCIA_RITMO:
+        return []
+    duracion_plan = palabras / WPM * 60
+    return [{
+        "gravedad": "importante",
+        "archivo": str(manifest),
+        "que": (f"la voz entregada va a {ppm:.0f} ppm, {desvio:+.0%} sobre el plan "
+                f"de {WPM} ppm"),
+        "hacer": (f"{palabras} palabras a {WPM} ppm duran {duracion_plan:.0f} s; "
+                  f"esta voz las dice en {segundos:.0f} s. Recorta el guion o regenera."),
+    }]
+
+
 def revisar(ruta: pathlib.Path) -> list[dict]:
     hallazgos: list[dict] = []
     duracion, audio, motor = medir(ruta)
@@ -143,6 +186,7 @@ def revisar(ruta: pathlib.Path) -> list[dict]:
             "que": "El contenedor no tiene pista de audio",
             "hacer": "Reexporta con la locucion incluida antes de subir",
         })
+    hallazgos.extend(revisar_ritmo(ruta))
     return hallazgos
 
 

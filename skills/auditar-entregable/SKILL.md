@@ -62,9 +62,14 @@ La auditoría visual se hace **con el navegador, no de memoria**.
 ## Reglas
 
 - Antes de dar un entregable como listo para SIRLI, ejecutar obligatoriamente:
-  `python arsenal.py check-todo` (valida duración del video ≤ 120 s, coherencia de cifras entre
-  guion y presupuesto, y caracteres por campo del pautado). Lo que falle vuelve a su
-  especialista; el director no lo arregla a mano. Sin este check sin errores, no se sube a SIRLI.
+  `python arsenal.py check-todo` (valida duración del video ≤ 120 s, cobertura de la rúbrica en
+  pautado y video, coherencia de cifras entre guion y presupuesto, y caracteres por campo del
+  pautado). Lo que falle vuelve a su especialista; el director no lo arregla a mano. Sin este
+  check sin errores, no se sube a SIRLI.
+- Cobertura de rúbrica: cada ítem de `knowledge/rubric_matrices.md` debe tener casa declarada
+  en el pautado con la marca `[[rubrica: <item>]]` y, cuando aplique, un shot con ese
+  `rubric_item` en `script/shotlist.csv`. Un ítem sin casa se nombra en el informe; nunca se
+  supone cubierto.
 - No inventes criterios. Si la rúbrica no dice algo, no lo presentes como requisito.
 - No confundas "no me gusta" con "resta puntos".
 - Si un dato no tiene respaldo, es un hallazgo crítico, no un detalle de estilo.

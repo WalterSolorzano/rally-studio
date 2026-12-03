@@ -19,7 +19,7 @@ import sys
 import unicodedata
 
 from moneda import contexto, costo_unitario, costo_unitario_usd
-from comun import utf8
+from comun import DURACION, WPM_MIN_LOCUCION, utf8, ods_texto
 utf8()
 
 # Windows UTF-8 safety
@@ -29,8 +29,8 @@ CLAIMS_PATH = pathlib.Path("research/claims.json")
 BUDGET_PATH = pathlib.Path("budget/budget.json")
 
 PALABRAS_MIN = 240
-# 270 palabras a 130 ppm son 124,6 s: no caben en 120 s.
-PALABRAS_MAX = 260
+# Derivado, no copiado: 260 palabras a 130 ppm son 120,0 s, el techo justo.
+PALABRAS_MAX = int(WPM_MIN_LOCUCION * DURACION / 60)
 PALABRAS_OBJETIVO = 258
 
 # Palabras demasiado genericas: no sirven para decidir si un claim es del reto.
@@ -207,7 +207,7 @@ def _textos_actos(brief: dict, claims: list, costo: str | None) -> dict:
     rally = (brief.get("rally_type") or "nacional").lower()
     city = brief.get("city", "")
     challenge = brief.get("challenge_title", "Desafio Seleccionado")
-    ods_list = ", ".join(brief.get("ods_ids") or [])
+    ods_list = ods_texto(brief.get("ods_ids"))
     desc = brief.get("description_one_line", "").strip()
     axis = brief.get("national_plan_axis", "").strip()
 
@@ -465,7 +465,8 @@ def escribir_shotlist(script_dir: pathlib.Path, acts: list[dict]) -> bool:
     with open(ruta, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["id", "act", "duration_s", "asset_id", "asset_type",
-                         "status", "description", "visual_notes"])
+                         "status", "description", "visual_notes",
+                         "rubric_item", "claim_ids"])
         for a in acts:
             asset_ext = a["asset_id"].split(".")[-1]
             writer.writerow([
@@ -477,6 +478,8 @@ def escribir_shotlist(script_dir: pathlib.Path, acts: list[dict]) -> bool:
                 "pendiente",
                 a["onscreen"].replace("\n", " - "),
                 a["visual"],
+                a.get("rubric_item", ""),
+                a.get("claim_ids", ""),
             ])
     print("OK: script/shotlist.csv")
     return True

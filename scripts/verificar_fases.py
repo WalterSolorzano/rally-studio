@@ -224,6 +224,14 @@ def _carpeta_con_assets(carpeta: pathlib.Path) -> bool:
     return bool(_assets_bien_nombrados(carpeta))
 
 
+# Motivos tipificados para un entregable que falta (misma idea que hackutd/jury
+# `server/models/flag.go:12`: lista cerrada; un motivo fuera de ella se rechaza).
+MOTIVOS_ENTREGABLE = frozenset({
+    "demo-caida", "sin-laptop", "no-expone", "fuera-de-tema",
+    "en-progreso", "ausente", "sin-tiempo",
+})
+
+
 ENTREGABLES_AGENTS = (
     ("brief.json validado", "brief", ""),
     ("docs/pautado_draft.docx", "archivo", "docs/pautado_draft.docx"),
@@ -236,13 +244,20 @@ ENTREGABLES_AGENTS = (
 )
 
 
-def checklist_entrega(brief: dict, raiz: pathlib.Path | None = None) -> list[dict]:
+def checklist_entrega(brief: dict, raiz: pathlib.Path | None = None,
+                      motivos: dict[str, str] | None = None) -> list[dict]:
     """Los 8 entregables de la tabla de AGENTS.md, cada uno medido por separado.
 
     Este checklist es el de la entrega a SIRLI, no la compuerta de fases: se informa
     siempre, sin sumar fallos, porque un equipo a mitad de rally tiene casi todo pendiente.
+
+    Un entregable que falta lleva motivo tipificado (`brief.motivos_faltantes` o el
+    argumento `motivos`). Sin motivo queda `motivo_pendiente` a la vista; un motivo
+    inventado queda `motivo_valido=False` y la compuerta lo rechaza.
     """
     raiz = raiz or RAIZ
+    if motivos is None:
+        motivos = brief.get("motivos_faltantes") or {}
     resultado = []
     for nombre, tipo, dato in ENTREGABLES_AGENTS:
         if tipo == "archivo":
@@ -254,7 +269,14 @@ def checklist_entrega(brief: dict, raiz: pathlib.Path | None = None) -> list[dic
             existe_ya = bool(str(brief.get(dato) or "").strip())
         else:
             existe_ya = False
-        resultado.append({"nombre": nombre, "existe": existe_ya})
+        motivo = str(motivos.get(nombre) or "").strip()
+        resultado.append({
+            "nombre": nombre,
+            "existe": existe_ya,
+            "motivo": motivo or None,
+            "motivo_pendiente": not existe_ya and not motivo,
+            "motivo_valido": not motivo or motivo in MOTIVOS_ENTREGABLE,
+        })
     return resultado
 
 
@@ -529,7 +551,20 @@ def main() -> int:
     # 5. checklist de entrega: los 8 items de AGENTS.md, informados uno por uno
     print("\nCHECKLIST DE ENTREGA (AGENTS.md)")
     for item in checklist_entrega(brief):
-        print("  [%s] %s" % ("v" if item["existe"] else " ", item["nombre"]))
+        marca = "v" if item["existe"] else " "
+        extra = ""
+        if not item["existe"]:
+            if item["motivo"] is None:
+                extra = "  [motivo pendiente de tipificar]"
+            elif item["motivo_valido"]:
+                extra = "  [motivo: %s]" % item["motivo"]
+            else:
+                extra = "  [MOTIVO NO TIPIFICADO: %s]" % item["motivo"]
+        print("  [%s] %s%s" % (marca, item["nombre"], extra))
+    for item in checklist_entrega(brief):
+        if not item["existe"] and item["motivo"] and not item["motivo_valido"]:
+            fail("motivo no tipificado para %s: '%s' (admitidos: %s)" % (
+                item["nombre"], item["motivo"], ",".join(sorted(MOTIVOS_ENTREGABLE))))
 
     if fallos:
         print("\n%d fallo(s)" % len(fallos))

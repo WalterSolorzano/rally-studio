@@ -6,10 +6,15 @@ import subprocess
 import shutil
 import pathlib
 import sys
+import json
+import time
+import urllib.error
+import urllib.request
 from comun import utf8
 utf8()
 
 SITE_DIR = pathlib.Path("site")
+BRIEF = pathlib.Path("brief.json")
 
 # El sitio publicado no puede depender de brand/: tokens y fuentes viven dentro de site/.
 PROHIBIDO_EN_SITE = ("../brand", "brand/tokens.css", "fonts.googleapis.com", "fonts.gstatic.com")
@@ -28,6 +33,48 @@ def autocontenido() -> list[str]:
             if marca in texto:
                 fallos.append(f"{archivo.as_posix()}: {marca}")
     return fallos
+
+
+def _url_declarada() -> str:
+    """La URL publicada segun brief.json; vacio si no hay o no se puede leer."""
+    try:
+        return str(json.loads(BRIEF.read_text(encoding="utf-8")).get("site_url") or "").strip()
+    except Exception:
+        return ""
+
+
+def _normalizar(texto: str, tope: int = 400) -> str:
+    """Primer bloque de texto comparable: sin espacios repetidos ni saltos."""
+    return " ".join(texto.split())[:tope]
+
+
+def verificar_url_publica(url: str, local_html: pathlib.Path,
+                          attempts: int = 5, timeout: float = 12.0,
+                          espera: float = 2.0) -> tuple[bool, str]:
+    """Comprueba que la URL publica sirve NUESTRO html, no solo un 200.
+
+    Adaptado de nikhilcherry/hoist `hoist/tunnel.py:254` (MIT): un 200 de otro
+    servidor no es exito; importa que el cuerpo coincida con el local.
+    """
+    if not local_html.exists():
+        return False, "no existe %s para comparar" % local_html
+    esperado = _normalizar(local_html.read_text(encoding="utf-8", errors="replace"))
+    ultimo = "sin intentos"
+    for intento in range(max(1, attempts)):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "rally-studio-verificador/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                remoto = _normalizar(resp.read().decode("utf-8", "replace"))
+            if remoto == esperado:
+                return True, "el sitio publico sirve el mismo HTML"
+            return False, "otro servidor respondio: el cuerpo no coincide"
+        except urllib.error.HTTPError as e:
+            ultimo = "HTTP %s" % e.code
+        except Exception as e:  # DNS, TLS o timeout
+            ultimo = type(e).__name__
+        if intento + 1 < attempts and espera:
+            time.sleep(espera)
+    return False, "URL no alcanzable (%s)" % ultimo
 
 
 def main():
@@ -54,6 +101,14 @@ def main():
         try:
             res = subprocess.run([netlify_bin, "deploy", "--prod", f"--dir={SITE_DIR}"], check=True)
             print("  OK: Despliegue en Netlify completado exitosamente.")
+            url = _url_declarada()
+            if url:
+                viva, detalle = verificar_url_publica(url, SITE_DIR / "index.html")
+                if viva:
+                    print("  OK: %s sirve el HTML local (%s)." % (url, detalle))
+                else:
+                    print("  ERROR: %s no verifica: %s" % (url, detalle))
+                    sys.exit(1)
             return
         except Exception as e:
             print(f"  WARN: Error al desplegar con Netlify: {e}")

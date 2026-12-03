@@ -323,6 +323,98 @@ def revisar_mock(mock: dict, brief: dict) -> tuple[dict[str, dict], list[dict]]:
     return (desde_texto(datos) if datos else {}), hallazgos
 
 
+_LOREM = re.compile(r"\blorem\b|\bipsum\b|dolor sit amet", re.IGNORECASE)
+_NIVEL_UTILERIA = "utileria"
+# "1 250 kits" es un solo numero con separador de miles por espacio.
+_MILES_ESPACIO = re.compile(r"(?<=\d)\s(?=\d{3}(?!\d))")
+
+
+def _con_nivel(dato, salida: list[dict]) -> list[dict]:
+    """Recolecta los dicts de la maqueta que declaran `nivel` (claim|utileria|hueco)."""
+    if isinstance(dato, dict):
+        if isinstance(dato.get("nivel"), str):
+            salida.append(dato)
+        for valor in dato.values():
+            _con_nivel(valor, salida)
+    elif isinstance(dato, list):
+        for valor in dato:
+            _con_nivel(valor, salida)
+    return salida
+
+
+def cifras_de_utileria(mock: dict) -> set[str]:
+    """Cifras marcadas `nivel: utileria`: ilustran el mecanismo, no prueban impacto.
+
+    Linea roja de 6.2.1: una cifra de utileria jamas se locuta ni se escribe en el
+    pautado. Se devuelven canonizadas para cruzarlas con los entregables.
+    """
+    cifras: set[str] = set()
+    for item in _con_nivel(mock, []):
+        if str(item.get("nivel")).strip().lower() != _NIVEL_UTILERIA:
+            continue
+        for clave in ("valor", "value", "cifra", "dato"):
+            if clave in item:
+                texto = _MILES_ESPACIO.sub("", str(item[clave]))
+                cifras |= set(extraer(texto))
+    return cifras
+
+
+def utileria_en_entregables(mock: dict, fuentes: dict[str, dict]) -> list[dict]:
+    """Una cifra de utileria que aparece en guion, narracion o pautado es un hallazgo."""
+    cifras = cifras_de_utileria(mock)
+    if not cifras:
+        return []
+    entregables = {n: fuentes[n] for n in ("guion", "narracion", "pautado") if n in fuentes}
+    hallazgos: list[dict] = []
+    for valor in sorted(cifras):
+        presentes = [n for n, numeros in entregables.items() if valor in numeros]
+        if not presentes:
+            continue
+        hallazgos.append({
+            "gravedad": "importante",
+            "que": f"la cifra de utileria {valor} (site/mock_data.json) aparece en "
+                   f"{', '.join(sorted(presentes))}",
+            "hacer": "una cifra de utileria solo ilustra el mecanismo: no se locuta ni se "
+                     "escribe. Usa un claim con fuente (6.2.1)",
+            "numero": valor,
+        })
+    return hallazgos
+
+
+def mock_creible(mock: dict) -> list[dict]:
+    """Datos creibles (6.2): sin lorem, sin KPI en cero y con la suma que cuadra."""
+    hallazgos: list[dict] = []
+    if _LOREM.search(" ".join(_cadenas(mock, []))):
+        hallazgos.append({
+            "gravedad": "importante",
+            "que": "la maqueta trae texto de relleno (lorem ipsum): el jurado ve una plantilla",
+            "hacer": "puebla site/mock_data.json con datos sembrados verosimiles (6.2)",
+        })
+    for item in _con_nivel(mock, []):
+        valor = item.get("valor", item.get("value"))
+        if valor in (None, "", "-", "0", 0):
+            hallazgos.append({
+                "gravedad": "importante",
+                "que": f"KPI sin dato: la maqueta muestra {valor!r} en vez de una cifra (6.2)",
+                "hacer": "siembra un valor verosimil o marca el hueco como [FALTA: <dato>]",
+            })
+            continue
+        suma = item.get("suma_de")
+        if isinstance(suma, list) and suma:
+            try:
+                total = sum(float(x) for x in suma)
+                if abs(float(valor) - total) > 0.5:
+                    hallazgos.append({
+                        "gravedad": "importante",
+                        "que": f"el KPI {valor} no cuadra con la suma de su tabla ({total:g}) (6.2)",
+                        "hacer": "un KPI que es la suma de la tabla debe cuadrar; "
+                                 "un utileria que no cuadra es peor que un cero",
+                    })
+            except (TypeError, ValueError):
+                pass
+    return hallazgos
+
+
 # --- Cruces presupuesto <-> BOM <-> ficha 3D <-> claims (Task 2.3) ---
 
 # Solo las partidas de material deben existir en el BOM; servicios y salarios no.
@@ -648,12 +740,14 @@ def main(argv: list[str] | None = None) -> int:
         print("  PENDIENTE: sin pautado no se puede cerrar la coherencia antes de SIRLI.")
         return 1
 
-    cifras_mock, hallazgos_mock = revisar_mock(_json(pathlib.Path("site/mock_data.json")),
-                                               _json(pathlib.Path("brief.json")))
+    datos_mock = _json(pathlib.Path("site/mock_data.json"))
+    cifras_mock, hallazgos_mock = revisar_mock(datos_mock, _json(pathlib.Path("brief.json")))
     if cifras_mock:
         fuentes["mock"] = cifras_mock
         print(f"  mock: {len(cifras_mock)} cifras distintas en site/mock_data.json")
 
+    hallazgos_mock += utileria_en_entregables(datos_mock, fuentes)
+    hallazgos_mock += mock_creible(datos_mock)
     hallazgos = hallazgos_mock + comparar(fuentes, ignorar)
 
     partidas = _json_list(pathlib.Path("budget/budget.json"))

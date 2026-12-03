@@ -14,6 +14,12 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 
 
 def _modulo(nombre: str, archivo: pathlib.Path):
+    import sys
+
+    # El archivo importa `comun` desde scripts/: cargarlo no puede depender del orden
+    # de las pruebas (antes fallaba si se corria este test solo).
+    if str(archivo.parent) not in sys.path:
+        sys.path.insert(0, str(archivo.parent))
     spec = importlib.util.spec_from_file_location(nombre, archivo)
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
@@ -143,3 +149,64 @@ def test_autocontenido_sitio_local_pasa(tmp_path, monkeypatch):
     (tmp_path / "pagina.css").write_text('@font-face { src: url("fonts/x.woff2"); }', encoding="utf-8")
     monkeypatch.setattr(pub, "SITE_DIR", tmp_path)
     assert pub.autocontenido() == []
+
+
+def _servir(carpeta: pathlib.Path):
+    """Servidor HTTP local efimero para probar la verificacion de URL."""
+    import functools
+    import http.server
+    import threading
+
+    class Silencioso(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    manejador = functools.partial(Silencioso, directory=str(carpeta))
+    servidor = http.server.ThreadingHTTPServer(("127.0.0.1", 0), manejador)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    return servidor
+
+
+def test_url_publica_acepta_el_mismo_html(tmp_path):
+    pub = _modulo("publish_site_url_ok", RAIZ / "scripts" / "publish_site.py")
+    html = "<!doctype html><title>Demo</title><h1>Paso uno</h1>"
+    local = tmp_path / "index.html"
+    local.write_text(html, encoding="utf-8")
+    servidor = _servir(tmp_path)
+    try:
+        url = "http://127.0.0.1:%d/index.html" % servidor.server_address[1]
+        viva, detalle = pub.verificar_url_publica(url, local, attempts=1, espera=0)
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
+    assert viva is True, detalle
+
+
+def test_url_publica_rechaza_otro_cuerpo(tmp_path):
+    """Un 200 de otro servidor no es exito: el cuerpo no coincide."""
+    pub = _modulo("publish_site_url_ajeno", RAIZ / "scripts" / "publish_site.py")
+    local = tmp_path / "local" / "index.html"
+    local.parent.mkdir()
+    local.write_text("<title>Nuestro sitio</title>", encoding="utf-8")
+    ajeno = tmp_path / "ajeno"
+    ajeno.mkdir()
+    (ajeno / "index.html").write_text("<title>Otro sitio</title>", encoding="utf-8")
+    servidor = _servir(ajeno)
+    try:
+        url = "http://127.0.0.1:%d/index.html" % servidor.server_address[1]
+        viva, detalle = pub.verificar_url_publica(url, local, attempts=1, espera=0)
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
+    assert viva is False
+    assert "no coincide" in detalle
+
+
+def test_url_publica_rechaza_url_muerta(tmp_path):
+    pub = _modulo("publish_site_url_muerta", RAIZ / "scripts" / "publish_site.py")
+    local = tmp_path / "index.html"
+    local.write_text("<p>contenido</p>", encoding="utf-8")
+    viva, detalle = pub.verificar_url_publica(
+        "http://127.0.0.1:9/", local, attempts=1, espera=0)
+    assert viva is False
+    assert "no alcanzable" in detalle

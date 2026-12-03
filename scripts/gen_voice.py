@@ -223,19 +223,42 @@ def generate_emergency_mock_wav(text):
         print(f"  ERROR al crear audio de emergencia: {e}")
         return False
 
+def _segundos_reales():
+    """Duracion medida del MP4 entregado. None si no hay forma de leerla."""
+    raiz = pathlib.Path(__file__).resolve().parents[1]
+    if str(raiz) not in sys.path:
+        sys.path.insert(0, str(raiz))
+    try:
+        from checks import duracion
+
+        segundos, _, _ = duracion.medir(OUT_MP4)
+        return round(segundos, 1) if segundos else None
+    except Exception:
+        return None
+
+
 def escribir_manifest(texto):
-    """Deja constancia del motor real. Sin esto no se puede declarar IA con honestidad."""
+    """Deja constancia del motor real. Sin esto no se puede declarar IA con honestidad.
+
+    Tambien guarda los segundos medidos y el ppm real: la tasa que el guion supone
+    (comun.WPM) no siempre es la que el motor entrega, y checks/duracion.py compara
+    ambas. Sin el dato medido esa comparacion se hace a ciegas.
+    """
     import datetime
 
     motor = MOTOR_USADO or "desconocido"
     sintetica = motor not in {"humano"}
+    palabras = len(texto.split())
+    segundos = _segundos_reales()
     datos = {
         "generado": datetime.datetime.now().isoformat(timespec="seconds"),
         "motor": motor,
         "declarar_ia": sintetica,
         "simulado": SIMULADO,
         "watermark": "PerTh" if motor == "chatterbox" else None,
-        "palabras": len(texto.split()),
+        "palabras": palabras,
+        "segundos": segundos,
+        "ppm": round(palabras / segundos * 60, 1) if segundos and palabras else None,
         "archivo": str(OUT_MP4),
         "nota": (
             "Pista guia, NO es locucion final." if SIMULADO

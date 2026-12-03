@@ -117,6 +117,19 @@ def test_trazos_desiguales_falla(tmp_path):
     assert any("trazos" in f for f in pd.revisar(raiz, "landing"))
 
 
+def test_trazo_bajo_el_piso_falla(tmp_path):
+    """6.5: ningun trazo bajo 1.5 px sobrevive a la compresion a 1080p."""
+    pagina = '<main class="hero"><svg stroke-width="1"></svg></main>'
+    raiz = _raiz(tmp_path, pagina=pagina)
+    assert any("trazo bajo" in f for f in pd.revisar(raiz, "landing"))
+
+
+def test_trazo_en_el_piso_pasa(tmp_path):
+    pagina = '<main class="hero"><svg stroke-width="1.5"></svg></main>'
+    raiz = _raiz(tmp_path, pagina=pagina)
+    assert not any("trazo bajo" in f for f in pd.revisar(raiz, "landing"))
+
+
 def test_sin_protagonista_falla(tmp_path):
     raiz = _raiz(tmp_path, pagina="<main><section><p>x</p></section></main>")
     assert any("protagonista" in f for f in pd.revisar(raiz, "landing"))

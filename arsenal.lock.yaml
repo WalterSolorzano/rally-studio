@@ -124,3 +124,22 @@ reglas:
 - 'YouTube privado devuelve 403 al jurado: verificar antes de cargar la URL.'
 - Toda voz sintetica se declara en el pautado.
 - Toda cifra sale de research/claims.json; si no tiene fuente, no va.
+adopciones:
+- nombre: jury (hackutd)
+  rol: Motivos de descarte tipificados para un entregable que falta
+  licencia: MIT
+  version: '2026-11-22'
+  sha: ee5c78758f083bd3b50cba2b121675a38c40efe1
+  origen: https://github.com/hackutd/jury
+  estado: adoptar_idea
+  atribucion: 'Taxonomia de flag.go:12 y rechazo en flag.go:37-45 (MIT, Copyright (c) 2023 Michael Zhao)'
+  notas: Solo semantica (lista cerrada + rechazo de motivo inventado); el stack Go/Mongo no se usa.
+- nombre: hoist (nikhilcherry)
+  rol: Verificar que la URL publica sirve el HTML local, no solo un 200
+  licencia: MIT
+  version: '2026-11-08'
+  sha: a23fffac55e71e36ec768323a7e3655e6ecdc8da
+  origen: https://github.com/nikhilcherry/hoist
+  estado: adoptar_codigo
+  atribucion: 'Verificacion de URL publica adaptada de hoist/tunnel.py:254 (MIT)'
+  notas: Portado a stdlib (urllib); sin cloudflared ni systemd.

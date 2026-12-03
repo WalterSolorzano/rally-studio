@@ -59,6 +59,9 @@ _CAMPO_RE = re.compile(
     re.IGNORECASE,
 )
 _MARCADOR_RE = re.compile(r"\{SEC_([A-Z_]+)\}(.*?)\{SEC_END\}", re.DOTALL | re.IGNORECASE)
+# La marca de cobertura de rubrica es anotacion de proceso, no texto del jurado:
+# se escribe dentro de la seccion pero no gasta caracteres del tope del campo.
+_MARCA_RUBRICA_RE = re.compile(r"\[\[\s*r[uú]brica\s*:[^\]]*\]\]", re.IGNORECASE)
 # Un encabezado es la etiqueta sola, con su tope entre parentesis y nada mas. Antes
 # bastaba que la linea empezara con el nombre del campo: "Impacto: 40 familias" se
 # tomaba como encabezado, el resto de la linea se perdia y lo que venia despues se
@@ -138,11 +141,16 @@ def secciones_por_encabezado(texto: str) -> dict[str, str]:
     return {campo: " ".join(lineas) for campo, lineas in secciones.items()}
 
 
+def sin_marcas_de_rubrica(texto: str) -> str:
+    """Quita `[[rubrica: ...]]`: declara cobertura, no ocupa el campo del jurado."""
+    return _MARCA_RUBRICA_RE.sub("", texto)
+
+
 def contar(texto: str) -> dict[str, int]:
     secciones = secciones_por_marcador(texto)
     if not secciones:
         secciones = secciones_por_encabezado(texto)
-    return {campo: len(valor.strip()) for campo, valor in secciones.items()}
+    return {campo: len(sin_marcas_de_rubrica(valor).strip()) for campo, valor in secciones.items()}
 
 
 def revisar(docx_path: pathlib.Path, plantilla: pathlib.Path | None = None,

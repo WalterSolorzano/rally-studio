@@ -6,6 +6,7 @@ Subcomandos:
   check-duracion [archivos...]   Regla oficial <= 120 s (ffprobe/ffmpeg).
   check-coherencia               Cruza cifras guion / narracion / pautado.
   check-campo [docx]             Caracteres por campo contra la plantilla.
+  check-cobertura                Rubrica: cada item con casa en pautado y video.
   check-validadores              validate_brief, validate_budget y validate_pautado.
   check-todo                     Los tres checks en orden de gravedad.
   check-tiempo [--restante H]    Reloj del certamen: % alcanzado, fase y alerta roja.
@@ -34,7 +35,7 @@ BRIEF = RAIZ / "brief.json"
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-from checks import campo_chars, coherencia, duracion  # noqa: E402
+from checks import campo_chars, cobertura_rubrica, coherencia, duracion  # noqa: E402
 
 
 def _version_comando(nombre: str, args: list[str]) -> str:
@@ -350,6 +351,15 @@ def cmd_validadores(args: argparse.Namespace) -> int:
     return 1 if any(r["codigo"] for r in resultados) else 0
 
 
+def cmd_cobertura(args: argparse.Namespace) -> int:
+    return cobertura_rubrica.main([
+        "--rubrica", getattr(args, "rubrica", str(cobertura_rubrica.RUTA_RUBRICA)),
+        "--pautado", args.pautado,
+        "--shotlist", getattr(args, "shotlist", str(cobertura_rubrica.RUTA_SHOTS)),
+        "--evento", getattr(args, "evento", None) or "",
+    ])
+
+
 def cmd_todo(args: argparse.Namespace) -> int:
     resultados: dict[str, int] = {}
     print("\n== 0. Validadores antes de SIRLI ==")
@@ -365,6 +375,11 @@ def cmd_todo(args: argparse.Namespace) -> int:
     resultados["campo"] = cmd_campo(argparse.Namespace(
         docx=args.docx, plantilla=args.plantilla, evento=getattr(args, "evento", "latam"),
     ))
+    print("\n== 3b. Cobertura de rubrica ==")
+    resultados["cobertura"] = cobertura_rubrica.main([
+        "--pautado", args.docx, "--evento", getattr(args, "evento", "latam") or "",
+    ])
+
     print("\n== 4. Diseno y producto ==")
     for nombre, script in (("producto", "verificar_producto.py"),
                            ("identidad", "verificar_identidad.py"),
@@ -462,6 +477,14 @@ def construir_parser() -> argparse.ArgumentParser:
     p.add_argument("--evento", choices=["latam", "nacional"], default="latam",
                    help="Latam aplica topes por seccion; Nacional no los fija.")
     p.set_defaults(func=cmd_campo)
+
+    p = sub.add_parser("check-cobertura", help="Rubrica: cada item con casa en pautado y video")
+    p.add_argument("--rubrica", default="knowledge/rubric_matrices.md")
+    p.add_argument("--pautado", default="docs/pautado_draft.docx")
+    p.add_argument("--shotlist", default="script/shotlist.csv")
+    p.add_argument("--evento", choices=["latam", "nacional"], default=None,
+                   help="Por defecto, el rally_type de brief.json")
+    p.set_defaults(func=cmd_cobertura)
 
     p = sub.add_parser("check-validadores", help="validate_brief, budget y pautado antes de SIRLI")
     p.add_argument("--scripts", default=None, help="Carpeta de validadores (por defecto scripts/)")
