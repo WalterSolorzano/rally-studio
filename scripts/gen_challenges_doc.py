@@ -19,7 +19,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
-from comun import utf8
+from comun import utf8, ods_texto
 utf8()
 
 CHALLENGES_PATH = pathlib.Path("research/challenges.json")
@@ -167,7 +167,7 @@ def main(argv=None) -> int:
         ch_id = ch.get("id", "").replace("DESAFIO_", "")
         title = ch.get("title", "")
         desc = ch.get("description", "")
-        ods = ", ".join(ch.get("ods_ids", []))
+        ods = ods_texto(ch.get("ods_ids"))
         precedent = ch.get("prior_winner_precedent", "No registrado")
 
         # Tarjeta de Desafío

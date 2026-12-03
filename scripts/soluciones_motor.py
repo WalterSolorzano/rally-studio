@@ -246,7 +246,7 @@ def emparejar_casos(
 ) -> list[tuple[int, dict]]:
     """Puntua casos por especificidad: el titulo pesa mas que la descripcion."""
     texto_titulo = reto.get("title", "")
-    texto_resto = f"{reto.get('description', '')} {' '.join(reto.get('ods_ids', []))}"
+    texto_resto = f"{reto.get('description', '')} {' '.join(str(o) for o in (reto.get('ods_ids') or []))}"
     tt_titulo = _tokens(texto_titulo)
     tt_total = tt_titulo | _tokens(texto_resto)
     puntuados = []

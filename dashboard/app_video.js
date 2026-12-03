@@ -410,7 +410,7 @@ function renderViewResources() {  return `
               <td><strong>Matriz de Deliberación de Retos</strong></td>
               <td><code>.DOCX</code></td>
               <td>Catálogo de retos + pronósticos WOW + tabla de votación</td>
-              <td><a href="docs/Matriz_Seleccion_Desafios_2026.docx" download="Matriz_Seleccion_Desafios_2026.docx" class="btn-primary" style="padding:4px 8px; font-size:11px; text-decoration:none;">Descargar Word ↓</a></td>
+              <td><span class="btn-secondary" style="padding:4px 8px; font-size:11px; opacity:.6;" title="Se genera al cargar los retos del comité">Se genera al cargar los retos</span></td>
             </tr>
             <tr>
               <td><strong>Documento Pautado Oficial</strong></td>

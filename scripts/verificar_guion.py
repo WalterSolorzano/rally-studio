@@ -29,8 +29,11 @@ from scripts.check_anti_generico import (  # noqa: E402
     chequear_forbidden_phrases,
     chequear_slop_ia,
 )
+from scripts.comun import WPM, WPM_MAX_LOCUCION, WPM_MIN_LOCUCION  # noqa: E402
 
-WPM_POR_DEFECTO = 130
+# La tasa vive en `scripts/comun.py` (una sola fuente): aqui solo se apunta.
+WPM_POR_DEFECTO = WPM
+RANGO_LOCUCION = (WPM_MIN_LOCUCION, WPM_MAX_LOCUCION)
 # Rango humano de locucion. Fuera de ahi el numero no describe a nadie: 0 revienta
 # la division y 100000 "hace entrar" cualquier guion en 120 s. Un tope inventado
 # no es una medicion, es una forma de saltarse la regla.

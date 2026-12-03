@@ -5,7 +5,7 @@ Los casos usan texto sintetico. La regla del nombre no se puede medir si el
 guion no trae nombre, y eso tambien se comprueba.
 """
 
-from scripts.verificar_guion import main, palabras, verificar
+from scripts.verificar_guion import WPM_POR_DEFECTO, main, palabras, verificar
 
 RELLENO = "agua " * 60
 
@@ -139,7 +139,7 @@ def test_la_etiqueta_de_narracion_manda_sobre_las_notas():
 def test_wpm_cero_no_revienta_y_se_rechaza():
     r = verificar(_guion(), nombre="Cacao Norte", wpm=0)
     assert any("fuera del rango de locucion" in f for f in r["fallos"])
-    assert r["wpm"] == 130
+    assert r["wpm"] == WPM_POR_DEFECTO
 
 
 def test_wpm_negativo_se_rechaza():

@@ -278,3 +278,26 @@ dejaba la sección bloqueada quince minutos; se corrigió en el commit siguiente
   `data-style`, y la legibilidad 3D ya no se atribuye a `probar_diseno`.
   Queda pendiente una lista blanca de piezas anidadas por diseño para las colisiones.
   `pytest tests -q`: 1168 passed.
+
+- **2026-12-03 — Fase 2, Ola 0 (desbloqueo).** Tres cosas, sin funciones nuevas.
+  1. `TypeError` reproducido en `scripts/validate_brief.py:151` con `ods_ids=[1,2,3]`:
+     `", ".join(...)` revienta con "expected str instance, int found". El mismo join
+     crudo vivía en `gen_readme.py:57`, `gen_script.py:210`, `gen_canvas.py:90`,
+     `gen_challenges_doc.py:170` y `soluciones_motor.py:249` (este último con `" ".join`,
+     que falla igual). Arreglo: un solo helper `comun.ods_texto()` sobre `comun.lista_de()`,
+     y los seis sitios apuntan ahí. Ningún módulo nuevo: `scripts/comun.py` ya era la
+     base compartida.
+  2. Regresión: `tests/test_validate_brief.py` cubre `[1,2,3]` y `["1","2","3"]` con la
+     misma salida, más la prueba NEGATIVA (monkeypatch que devuelve el join crudo →
+     `TypeError`). Comprobado que sin el helper el test falla.
+  3. Tasa de locución con una sola fuente. Divergencia real encontrada:
+     `verificar_guion.py:33` caía a **130** ppm mientras el tablero y la rúbrica usan
+     **135** (`knowledge/rubric_matrices.md:99` da el rango 130-140). El mismo guion
+     medía 120,0 s o 115,6 s según la puerta. Ahora `comun.WPM=135`, `WPM_MIN_LOCUCION=130`,
+     `WPM_MAX_LOCUCION=140`; `verificar_guion` importa de ahí y `gen_script.PALABRAS_MAX`
+     se deriva (260 = 130 ppm × 120 s) en vez de estar copiado. Guardián en
+     `tests/test_f6_fuentes_unicas.py::test_la_tasa_de_locucion_tiene_una_sola_fuente`,
+     con prueba negativa demostrada (poner 130 en `comun` → el test falla).
+  Aceptación: `pytest` completo 1172 passed; `smoke.py` 6/6; `check-todo` REVISAR solo en
+  repo vacío (sin brief, sin pautado, sin video), PASA en producto/identidad/frontera/diseno/precios.
+  Pendiente que arrastra la Ola 1: `brief.json` no declara `product_type` ni `tipo_pieza`.

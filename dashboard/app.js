@@ -4761,7 +4761,6 @@ function renderMesaSlide(ch, list, idx, orden) {
           <h3 class="cr-prop-name">${escapeHtml(pr.nombre || "Propuesta sin nombre")}</h3>
           ${pr.claim ? `<p class="cr-thesis">${escapeHtml(pr.claim)}</p>` : ""}
           ${pr.beneficiario ? `<p class="cr-fact">${escapeHtml(pr.beneficiario)}</p>` : ""}
-          <a class="cr-link" href="../docs/Dossier_Soluciones_Actuales.pdf" target="_blank" rel="noopener noreferrer">Ver la ficha completa en el dossier →</a>
         ` : ch.wowProposal
           ? `<p class="cr-thesis">${ch.wowProposal}</p>`
           : `<p class="cr-pending">Sin propuesta escrita para este reto todavía. <button class="cr-link" onclick="openAIThesisFormulatorModal('${ch.id}')">Formular con IA Copilot</button></p>`}
@@ -4851,6 +4850,16 @@ function renderViewChallenges() {
           <textarea id="raw-committee-challenges" class="ch-paste" rows="6"
             placeholder="RETO 01: ...&#10;RETO 02: ..."></textarea>
 
+          <label class="ch-paste-label" for="challenge-url-input">O dame la dirección donde el comité publicó los retos</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="challenge-url-input" class="ch-paste" type="url" inputmode="url"
+              placeholder="https://sitio-del-comite/retos" style="flex:1 1 240px; min-height:auto; padding:10px 12px;"
+              onkeydown="if (event.key === 'Enter') { event.preventDefault(); importChallengesFromUrl(); }">
+            <button id="btn-import-challenges-url" class="btn-secondary" style="padding:10px 18px; font-size:13px; font-weight:700;" onclick="importChallengesFromUrl()">
+              Leer la dirección
+            </button>
+          </div>
+
           <div class="ch-import-foot">
             <button id="btn-process-challenges" class="btn-select-card filled" style="padding:10px 22px; font-size:13px; font-weight:700;" onclick="processCommitteeChallengesInput()">
               Cargar los retos y proponer soluciones ${SVG.arrowRight}
@@ -4863,7 +4872,6 @@ function renderViewChallenges() {
             <h1 class="phase-title">Retos del comité</h1>
           </div>
           <div class="cr-top-actions">
-            <a class="link-quiet" href="../docs/Dossier_Soluciones_Actuales.pdf" target="_blank" rel="noopener noreferrer">Dossier de soluciones</a>
             <button class="link-quiet" onclick="switchTab('team')">Editar equipo</button>
           </div>
         </div>
@@ -4895,9 +4903,6 @@ function renderViewChallenges() {
               <button class="rs-tools-item" role="menuitem" onclick="reScanChallengesWithOCR()" title="Re-escanear imágenes adjuntas con IA visual (modelo vision gratuito); red de seguridad EasyOCR si no hay IA conectada">
                 ${SVG.refresh}<span>Re-escanear OCR</span>
               </button>
-              <button class="rs-tools-item" role="menuitem" onclick="loadReferenceChallenges()" title="Cargar banco oficial de 9 retos de referencia">
-                ${SVG.folder}<span>Cargar banco oficial (9)</span>
-              </button>
               <span class="rs-tools-sep" aria-hidden="true"></span>
               <button class="rs-tools-item rs-tools-danger" role="menuitem" onclick="clearAllChallenges()">
                 ${SVG.trash}<span>Limpiar radar</span>
@@ -4921,6 +4926,12 @@ function renderViewChallenges() {
           <div id="custom-import-status-indicator" style="display:none; margin-bottom:10px; font-size:12px; font-weight:700; color:var(--color-primary);"></div>
           <textarea id="raw-committee-challenges" rows="4" style="width:100%; border:1px solid var(--border-strong); border-radius:6px; padding:10px; font-size:12px; font-family:var(--font-mono); box-sizing:border-box; background:var(--bg-subtle);"
             placeholder="O pega aquí el texto del comunicado oficial..."></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            <input id="challenge-url-input" type="url" inputmode="url" placeholder="https://sitio-del-comite/retos"
+              style="flex:1 1 220px; border:1px solid var(--border-strong); border-radius:6px; padding:8px 10px; font-size:12px; background:var(--bg-subtle); box-sizing:border-box;"
+              onkeydown="if (event.key === 'Enter') { event.preventDefault(); importChallengesFromUrl(); }">
+            <button class="btn-secondary" style="font-size:12px; padding:5px 12px;" onclick="importChallengesFromUrl()">Leer dirección</button>
+          </div>
           <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; color:var(--text-body); cursor:pointer;">
             <input type="checkbox" id="challenge-append-mode" checked style="cursor:pointer;">
             <span>Agregar a los retos cargados (si lo desmarcas, este comunicado <strong>reemplaza</strong> la lista actual)</span>
@@ -6605,6 +6616,48 @@ function processCommitteeChallengesInput() {
     // Ni un reto reconocible: no se inventa uno con el primer renglón (así entró el informe).
     alert("Este texto no parece un comunicado de retos. Usa el formato \"RETO 01: título\" y una línea de demanda por reto.");
   }
+}
+
+// Lee los retos desde la dirección que publicó el comité. El texto lo descarga
+// el backend local (/api/challenges/url) porque el navegador no puede leer otro
+// dominio; el parser del panel hace el resto, igual que con un texto pegado.
+async function importChallengesFromUrl() {
+  const input = document.getElementById("challenge-url-input");
+  const origen = ((input && input.value) || "").trim();
+  if (!/^https?:\/\//i.test(origen)) {
+    alert("Escribe la dirección completa, empezando por http:// o https://");
+    return;
+  }
+  setImportStatus("Descargando el comunicado desde la dirección...");
+  let data = null;
+  try {
+    const resp = await fetch("/api/challenges/url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: origen })
+    });
+    data = await resp.json().catch(() => null);
+    if (!resp.ok || !data || data.status !== "ok") {
+      const motivo = (data && data.message) || "";
+      if (motivo === "destino-privado") {
+        alert("Esa dirección apunta a la red interna. Usa la página pública del comité o sube el PDF.");
+      } else if (motivo === "sin-texto") {
+        alert("La página no trae texto legible. Si es un cartel en imagen, descárgalo y súbelo aquí.");
+      } else {
+        alert("No se pudo leer esa dirección. Descarga el PDF del comité y súbelo en el recuadro.");
+      }
+      setImportStatus("La dirección no entregó los retos.", true, false);
+      return;
+    }
+  } catch (err) {
+    setImportStatus("No se pudo conectar con el servidor local.", true, false);
+    return;
+  }
+
+  const txtArea = document.getElementById("raw-committee-challenges");
+  if (txtArea) txtArea.value = data.text || "";
+  setImportStatus("Texto descargado. Revisando los retos...");
+  processCommitteeChallengesInput();
 }
 
 // Importar con la lista ya cargada suma por defecto en vez de borrar todo.

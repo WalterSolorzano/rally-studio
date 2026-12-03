@@ -7,7 +7,7 @@ import json
 import sys
 import pathlib
 
-from comun import utf8
+from comun import utf8, ods_texto
 utf8()
 
 BRIEF_PATH = pathlib.Path("brief.json")
@@ -148,7 +148,7 @@ def main():
     print(f"   Equipo   : {brief['team_name']}")
     print(f"   Rally    : {brief['rally_type'].upper()} — {brief['hours_total']}h")
     print(f"   Desafío  : {brief['challenge_id']} · {brief['challenge_title']}")
-    print(f"   ODS      : {', '.join(brief['ods_ids'])}")
+    print(f"   ODS      : {ods_texto(brief['ods_ids'])}")
 
 
 if __name__ == "__main__":

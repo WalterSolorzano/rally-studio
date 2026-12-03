@@ -107,3 +107,29 @@ def test_main_con_brief_incompleto_sale_1(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as exc:
         vb.main()
     assert exc.value.code == 1
+
+
+def test_ods_ids_enteros_o_texto_dan_la_misma_salida(tmp_path, monkeypatch, capsys):
+    """`ods_ids` puede traer enteros o cadenas: la salida es la misma."""
+    salidas = []
+    for ods_ids in ([1, 2, 3], ["1", "2", "3"]):
+        carpeta = tmp_path / f"caso_{len(salidas)}"
+        carpeta.mkdir()
+        (carpeta / "brief.json").write_text(
+            json.dumps(_brief(ods_ids=ods_ids)), encoding="utf-8")
+        monkeypatch.chdir(carpeta)
+        vb.main()
+        salidas.append(capsys.readouterr().out)
+    linea = [l.strip() for l in salidas[0].splitlines() if "ODS" in l][0]
+    assert linea.endswith("1, 2, 3")
+    assert linea in [l.strip() for l in salidas[1].splitlines()]
+
+
+def test_prueba_negativa_con_join_crudo_main_revienta(tmp_path, monkeypatch):
+    """Si se revierte la mejora (join crudo), el mismo brief revienta."""
+    (tmp_path / "brief.json").write_text(
+        json.dumps(_brief(ods_ids=[1, 2, 3])), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(vb, "ods_texto", lambda valor, defecto="": ", ".join(valor))
+    with pytest.raises(TypeError):
+        vb.main()

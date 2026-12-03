@@ -47,6 +47,15 @@ COLORES = {"I": "#0d1b35", "II": "#0866f5", "III": "#0284c7", "IV": "#94a3b8"}
 # esta escrito alla; no es una segunda verdad.
 _FRACCIONES_RESPALDO = {"I": 0.17, "II": 0.33, "III": 0.29, "IV": 0.21}
 
+# Tasa de locucion del guion: UNA fuente para todo el repo. La rubrica da el
+# rango 130-140 ppm (`knowledge/rubric_matrices.md:99`) y el medio es 135. Antes
+# vivia en tres sitios y ya habia derivado: `verificar_guion.py:33` caia a 130
+# mientras el tablero usaba 135, asi que el mismo guion medía 120,0 s o 115,6 s
+# segun la puerta que lo mirara.
+WPM = 135
+WPM_MIN_LOCUCION = 130
+WPM_MAX_LOCUCION = 140
+
 _FILA = re.compile(r"^\|\s*(I{1,3}V?|IV)\s*[—-]\s*([^|]+?)\s*\|\s*(\d{1,2})\s*%\s*\|", re.M)
 
 
@@ -118,6 +127,18 @@ def lista_de(valor) -> list[str]:
     if isinstance(valor, list):
         return [str(x).strip() for x in valor if str(x).strip()]
     return [t.strip() for t in str(valor).split(",") if t.strip()]
+
+
+def ods_texto(valor, defecto: str = "") -> str:
+    """ODS en texto separado por comas, aceptando enteros o cadenas.
+
+    Antes cada generador hacía el join crudo y reventaba con
+    `TypeError: sequence item 0: expected str instance, int found` cuando
+    `ods_ids` venía como `[1, 2, 3]`: `validate_brief.py:151`,
+    `gen_readme.py:57`, `gen_script.py:210`, `gen_canvas.py:90`,
+    `gen_challenges_doc.py:170` y `soluciones_motor.py:249`.
+    """
+    return ", ".join(lista_de(valor)) or defecto
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:

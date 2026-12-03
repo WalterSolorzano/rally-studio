@@ -51,7 +51,7 @@ Cada una tiene su propio archivo: se abre solo la que la tarea pida.
 | `docs/canvas.md` | Modelo Canvas del proyecto en curso. | Completar o revisar el modelo de negocio. | Para el pautado técnico. |
 | `docs/DESCARGA.md` | Qué trae el paquete de descarga y cómo empezar en cinco pasos. | Primera sesión tras clonar o descargar el ZIP. | Para trabajo avanzado: usar el manual de IA o el de despliegue. |
 | `docs/DESPLEGAR_GRATIS.md` | (sin describir — añadir a DESCRIPCIONES) | — | — |
-| `docs/Dossier_Soluciones_Actuales.pdf` | (sin describir — añadir a DESCRIPCIONES) | — | — |
+| `docs/Dossier_Soluciones_Actuales.pdf` | Dossier generado al desplegar, desde los retos y soluciones reales del certamen. | Después de ingerir los retos y aprobar las propuestas. | No es contenido fijo: se regenera con `scripts/gen_dossier.py`. |
 | `docs/EQUIPO_AGENTES.md` | (sin describir — añadir a DESCRIPCIONES) | — | — |
 | `docs/EQUIPO_ESTUDIANTIL.md` | (sin describir — añadir a DESCRIPCIONES) | — | — |
 | `docs/herramientas.json` | (sin describir — añadir a DESCRIPCIONES) | — | — |
@@ -67,7 +67,7 @@ Cada una tiene su propio archivo: se abre solo la que la tarea pida.
 | `docs/mapa_sistema.json` | (sin describir — añadir a DESCRIPCIONES) | — | — |
 | `docs/MAPA_SISTEMA.md` | (sin describir — añadir a DESCRIPCIONES) | — | — |
 | `docs/MAPA_UIS.md` | (sin describir — añadir a DESCRIPCIONES) | — | — |
-| `docs/Matriz_Seleccion_Desafios_2026.docx` | Matriz oficial de selección de desafíos. | Elegir reto con criterios del comité. | Si el reto ya está fijado. |
+| `docs/Matriz_Seleccion_Desafios_2026.docx` | Matriz de selección generada al desplegar, desde los retos que entrega el comité. | Elegir reto con criterios del comité después de ingerir los retos. | No es contenido fijo: se genera con `scripts/gen_challenges_doc.py`. |
 | `docs/MEJORAS_IA.md` | (sin describir — añadir a DESCRIPCIONES) | — | — |
 | `docs/MOTOR_SOLUCIONES.md` | (sin describir — añadir a DESCRIPCIONES) | — | — |
 | `docs/paso-03-mesa-contrato.md` | (sin describir — añadir a DESCRIPCIONES) | — | — |
@@ -135,7 +135,7 @@ Cada una tiene su propio archivo: se abre solo la que la tarea pida.
 | `research/challenges_ranked.json` | Retos ordenados por afinidad con el perfil del equipo. | Recomendar qué reto tomar primero. | Cuando el usuario ya decidió. |
 | `research/challenges_report.md` | Lectura analítica del banco de retos. | Entender el panorama de retos de un certamen. | Para datos crudos: usar challenges.json. |
 | `research/claims.json` | Estadísticas verificables con fuente, URL y año. | Toda cifra que vaya al pautado o al guion. | Para opiniones o propuestas: no aplica. |
-| `research/soluciones_actuales.json` | (sin describir — añadir a DESCRIPCIONES) | — | — |
+| `research/soluciones_actuales.json` | Propuestas curadas, producidas en tiempo de despliegue a partir de los retos ingeridos. | Cuando ya existen retos y el motor propone soluciones. | Se rellena con `scripts/soluciones_motor.py`; nace vacío a propósito. |
 
 ## research/sirli/MAPA.md
 

@@ -855,6 +855,7 @@ class RallyApiHandler(http.server.SimpleHTTPRequestHandler):
         "/api/asset-upload": "post_asset_upload",
         "/api/asset-delete": "post_asset_delete",
         "/api/ocr": "post_ocr",
+        "/api/challenges/url": "post_challenges_url",
         "/api/ai/quick": "post_ai_quick",
         "/api/project/claim": "post_claim",
         "/api/invites": "post_invite",
@@ -1273,6 +1274,34 @@ class RallyApiHandler(http.server.SimpleHTTPRequestHandler):
         except Exception as e:
             self.send_json_response(500, {"status": "error", "message": "error-interno"})
             print(f"[ocr] fallo: {e}", flush=True)
+
+    def post_challenges_url(self, url):
+        """Devuelve en texto la página o PDF donde el comité publicó los retos."""
+        if self.require_member(self.project_id(url.query)) is None:
+            return
+        data = self.cuerpo_objeto()
+        if data is None:
+            return
+        origen = str(data.get("url") or "").strip()
+        motivo = _url_publica_bloqueada(origen)
+        if motivo:
+            self.send_json_response(400, {"status": "error", "message": motivo})
+            return
+        try:
+            tipo, datos = _descargar_comunicado(origen)
+            texto = _texto_de_comunicado(origen, tipo, datos)
+        except urllib.error.HTTPError as e:
+            self.send_json_response(422, {"status": "error", "message": "no-se-pudo-descargar"})
+            print(f"[retos] la dirección respondió {e.code}", flush=True)
+            return
+        except Exception as e:
+            self.send_json_response(422, {"status": "error", "message": "no-se-pudo-descargar"})
+            print(f"[retos] descarga fallo: {e}", flush=True)
+            return
+        if not (texto or "").strip():
+            self.send_json_response(422, {"status": "error", "message": "sin-texto"})
+            return
+        self.send_json_response(200, {"status": "ok", "text": texto[:400000]})
 
     def post_ai_quick(self, url):
         ok, extra, msg = ai_rate_check(self)
@@ -2912,6 +2941,86 @@ def _http_json_post(url, payload, timeout):
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+# ── Lectura de los retos desde la dirección del comité ───────────────────────
+# El navegador no puede bajar otro dominio, así que el backend descarga el
+# comunicado. Regla de seguridad: solo destinos públicos. Se resuelve el nombre
+# y se rechaza cualquier IP privada, de bucle o de enlace local, también en las
+# redirecciones, para que esta ruta no sirva para espiar la red interna.
+_MAX_COMUNICADO_BYTES = 8_000_000
+
+
+def _url_publica_bloqueada(origen: str) -> str:
+    try:
+        parsed = urllib.parse.urlsplit((origen or "").strip())
+    except ValueError:
+        return "url-invalida"
+    if parsed.scheme not in ("http", "https"):
+        return "url-invalida"
+    host = (parsed.hostname or "").strip()
+    if not host:
+        return "url-invalida"
+    try:
+        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80))
+    except OSError:
+        return "host-desconocido"
+    for info in infos:
+        try:
+            ip = ipaddress.ip_address(info[4][0])
+        except ValueError:
+            return "url-invalida"
+        if (ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_reserved or ip.is_multicast or ip.is_unspecified):
+            return "destino-privado"
+    return ""
+
+
+class _SoloDestinoPublico(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        motivo = _url_publica_bloqueada(newurl)
+        if motivo:
+            raise urllib.error.HTTPError(newurl, code, "redirect-bloqueado", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _descargar_comunicado(origen: str) -> tuple[str, bytes]:
+    req = urllib.request.Request(
+        origen.strip(),
+        headers={"User-Agent": "RallyStudio/1.0 (ingesta de retos del comite)"},
+    )
+    # El almacén de certificados de Windows no siempre trae la cadena completa y
+    # el HTTPS falla con "unable to get local issuer certificate". certifi sí.
+    contexto = None
+    try:
+        import ssl
+        import certifi
+        contexto = ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        contexto = None
+    abridor = urllib.request.build_opener(
+        _SoloDestinoPublico, urllib.request.HTTPSHandler(context=contexto)
+    )
+    with abridor.open(req, timeout=45) as resp:
+        tipo = (resp.headers.get_content_type() or "").lower()
+        datos = resp.read(_MAX_COMUNICADO_BYTES + 1)
+    if len(datos) > _MAX_COMUNICADO_BYTES:
+        raise ValueError("respuesta-demasiado-grande")
+    return tipo, datos
+
+
+def _texto_de_comunicado(origen: str, tipo: str, datos: bytes) -> str:
+    """Extrae texto con el mismo criterio que scripts/ingest_challenges.py."""
+    try:
+        import ingest_challenges as ingesta
+    except ImportError:  # cuando se importa como paquete (tests)
+        from scripts import ingest_challenges as ingesta
+    ruta = origen.lower().split("?")[0].split("#")[0]
+    if tipo == "application/pdf" or ruta.endswith(".pdf"):
+        return ingesta._pdf_text(datos)
+    if tipo in ("text/html", "application/xhtml+xml") or ruta.endswith((".html", ".htm")):
+        return ingesta._html_to_text(datos.decode("utf-8", errors="replace"))
+    return datos.decode("utf-8", errors="replace")
+
 
 def _probe_openai_models(base_url):
     """Descubre modelos en un endpoint estilo /v1/models sin quemar cuota."""

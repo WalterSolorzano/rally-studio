@@ -210,9 +210,9 @@ DESCRIPCIONES: dict[str, tuple[str, str, str]] = {
         "Como fuente de verdad: usar brief.json.",
     ),
     "docs/Matriz_Seleccion_Desafios_2026.docx": (
-        "Matriz oficial de selección de desafíos.",
-        "Elegir reto con criterios del comité.",
-        "Si el reto ya está fijado.",
+        "Matriz de selección generada al desplegar desde los retos del comité.",
+        "Elegir reto con criterios del comité tras ingerir los retos.",
+        "No es contenido fijo: se genera con scripts/gen_challenges_doc.py.",
     ),
     "docs/bibliography.md": (
         "Bibliografía del proyecto en curso.",

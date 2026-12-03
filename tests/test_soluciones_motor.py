@@ -268,15 +268,29 @@ def test_rubrica_latam_innovacion_prioriza_innovacion():
     assert "Innovación" in criterios[0]["criterio"]
 
 
-def test_importar_desde_brain_lee_registros_reales():
-    retos = importar_desde_brain()
-    assert len(retos) >= 5
+def test_importar_desde_brain_lee_registros(tmp_path):
+    path = tmp_path / "retos.md"
+    path.write_text(
+        "## Registro 1\n"
+        "- **id**: DESAFIO_01\n"
+        "- **title**: Reto de prueba\n"
+        "- **description**: Descripcion de prueba.\n"
+        "- **category fit**: social\n"
+        "- **uses local resources**: si\n"
+        "- **hardware feasible 24h**: si\n"
+        "- **prior winner precedent**: Ninguno\n"
+        "- **notes**: Nota.\n\n"
+        "### ods ids\n- ODS 12\n- ODS 8\n",
+        encoding="utf-8",
+    )
+    retos = importar_desde_brain(path)
+    assert len(retos) == 1
     primero = retos[0]
     assert primero["id"] == "DESAFIO_01"
-    assert primero["title"]
-    assert primero["category_fit"] in ("social", "tecnologica", "procesos")
-    assert primero["ods_ids"]
-    assert isinstance(primero["hardware_feasible_24h"], bool)
+    assert primero["title"] == "Reto de prueba"
+    assert primero["category_fit"] == "social"
+    assert primero["ods_ids"] == ["ODS 12", "ODS 8"]
+    assert primero["hardware_feasible_24h"] is True
 
 
 def test_importar_desde_brain_falla_si_falta(tmp_path):

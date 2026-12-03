@@ -14,7 +14,7 @@ import argparse
 import json
 import pathlib
 import sys
-from comun import utf8
+from comun import utf8, ods_texto
 utf8()
 
 BRIEF_PATH = pathlib.Path("brief.json")
@@ -87,7 +87,7 @@ def main(argv=None):
     city = brief.get("city", "")
     category = brief.get("category", "General")
     rally = brief.get("rally_type", "nacional").upper()
-    ods = ", ".join(brief.get("ods_ids", ["ODS 11"]))
+    ods = ods_texto(brief.get("ods_ids"), "ODS 11")
     desc = brief.get("description_one_line", "Solucion tecnica validada en piloto")
     university = brief.get("university", "")
 

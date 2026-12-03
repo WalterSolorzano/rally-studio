@@ -111,8 +111,8 @@ Validar el JSON antes de maquetar: 2 soluciones por reto, 2 párrafos «En la pr
 
 | Archivo | Uso |
 |---|---|
-| `research/challenges.json` | Retos del usuario/comité (entrada) |
-| `research/soluciones_actuales.json` | Contenido curado del dossier pulido |
+| `research/challenges.json` | Retos del usuario/comité (entrada). Nace vacío: el sistema no inventa retos. |
+| `research/soluciones_actuales.json` | Propuestas curadas, producidas en tiempo de despliegue. Nace vacío a propósito. |
 | `knowledge/retos_razonamiento.json` | 20 casos ganadores con problema, causa, insight, solución y métrica |
 | `research/sirli/winners.jsonl` | 5,136 podios 2017–2026 para precedentes y datos de método |
 | `graphify-out/graph.json` | Evidencia del cerebro (claims, ganadores, retos) |

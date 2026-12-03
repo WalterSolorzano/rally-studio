@@ -200,6 +200,25 @@ def test_post_from_foreign_origin_is_rejected(servidor):
 
 
 
+def test_importar_retos_desde_url_rechaza_la_red_interna(servidor):
+    """La ruta que descarga el comunicado solo puede salir a internet.
+
+    Si aceptara direcciones privadas, cualquiera con sesion podria usarla para
+    leer el router, el servicio local o la intranet desde el servidor.
+    """
+    base, _ = servidor
+    for origen, motivo in (
+        ("http://127.0.0.1:8000/api/state", "destino-privado"),
+        ("http://localhost/x", "destino-privado"),
+        ("http://192.168.1.1/x", "destino-privado"),
+        ("file:///C:/Windows/win.ini", "url-invalida"),
+        ("", "url-invalida"),
+    ):
+        estado, cuerpo = post_json(base + "/api/challenges/url", {"url": origen})
+        assert estado == 400, (origen, estado, cuerpo)
+        assert cuerpo["message"] == motivo, (origen, cuerpo)
+
+
 def test_no_se_puede_salir_de_la_carpeta_con_dos_puntos(servidor):
     """`..` en la ruta no puede esquivar la lista de archivos privados.
 

@@ -8,7 +8,7 @@ import json
 import pathlib
 import datetime
 import sys
-from comun import utf8
+from comun import utf8, ods_texto
 utf8()
 
 BRIEF_PATH = pathlib.Path("brief.json")
@@ -54,7 +54,7 @@ def main(argv=None):
     cat = brief.get("category", "General")
     ch_id = brief.get("challenge_id", "00")
     ch_title = brief.get("challenge_title", "Desafio Seleccionado")
-    ods = ", ".join(brief.get("ods_ids", ["ODS 11"]))
+    ods = ods_texto(brief.get("ods_ids"), "ODS 11")
     desc = brief.get("description_one_line", "Solucion integral desarrollada en maraton de innovacion.")
     axis = brief.get("national_plan_axis", "Eje Estrategico Nacional")
 
