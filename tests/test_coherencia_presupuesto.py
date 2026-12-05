@@ -29,6 +29,33 @@ def test_costo_que_coincide_no_es_hallazgo():
     assert co.costos_declarados("El piloto cuesta $6,000.", partidas) == []
 
 
+def test_anio_de_fuente_y_numero_de_reto_no_son_cifras_del_pitch():
+    texto = "Desafío #03. La fuga creció 20 % en 72 horas (Banco Mundial, 2020). ENACAL, 2023."
+    cifras = co.extraer(texto)
+    assert "2020" not in cifras
+    assert "2023" not in cifras
+    assert "03" not in cifras
+
+
+def test_costo_en_cordobas_se_compara_contra_cordobas():
+    partidas = [{
+        "element": "Kit completo", "units": 1, "unit_cost_usd": 757.82,
+        "unit_cost_nio": 27751.38,
+        "verificado": True, "fuente_url": "https://x", "evidencia": "e.png",
+    }]
+    assert co.costos_declarados("El piloto cuesta C$27,751.", partidas) == []
+
+
+def test_costo_en_cordobas_no_cuadra_contra_cordobas():
+    partidas = [{
+        "element": "Kit completo", "units": 1, "unit_cost_usd": 757.82,
+        "unit_cost_nio": 27751.38,
+        "verificado": True, "fuente_url": "https://x", "evidencia": "e.png",
+    }]
+    h = co.costos_declarados("El piloto cuesta C$30,000.", partidas)
+    assert h and "C$" in h[0]["que"]
+
+
 def test_partida_sin_bom_es_rojo():
     bom = {"tornillo_m3": {"nombre": "Tornillo M3"}}
     partidas = [{"element": "Sensor X", "tipo": "electronica", "units": 1,

@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """
-gen_voice.py -- Sintetizador de voz adaptativo para el video pitch (<= 120s).
-Selecciona automaticamente entre los motores disponibles segun hardware:
+gen_voice.py -- Locucion del video pitch (<= 120s).
+Camino normal: la voz de una persona del equipo lee el guion y entrega el audio
+(python scripts/gen_voice.py --humano audio.m4a). Es el camino recomendado: el
+o unico que el pautado no tiene que declarar como IA.
+Si no hay grabacion, sintetiza con el motor disponible segun hardware:
 1. Chatterbox TTS (si hay GPU VRAM >= 4GB con CUDA, control de emocion).
 2. Kokoro TTS (ligero, Apache 2.0, CPU o GPU modesta).
 3. Piper TTS (CPU offline, requiere PIPER_MODEL; licencia de cada voz aparte).
-Fallback: edge-tts (necesita red) o pista guia WAV marcada como simulada.
+4. edge-tts (necesita red).
+Las voces que el humano rechazo por sonar a IA estan baneadas por id.
+Sin motor utilizable el script se detiene: una pista de metronomo no es locucion.
 
 La entrega oficial es assets/voice/narration.mp4 (MP4 con audio AAC, sin video).
 Los motores generan WAV/MP3 temporales y se transcodifican con ffmpeg.
@@ -19,7 +24,8 @@ import shutil
 import subprocess
 import sys
 import os
-from comun import utf8
+import re
+from comun import WPM, utf8
 utf8()
 
 BRIEF_PATH = pathlib.Path("brief.json")
@@ -33,6 +39,20 @@ DECLARACION_PATH = OUT_DIR / "declaracion_ia.txt"
 
 MOTOR_USADO = ""
 SIMULADO = False
+
+# §71: el humano rechazo estas voces por sonar a IA. Se banean por id, no por
+# motor: un motor puede seguir util con otra voz, pero esta voz no vuelve.
+VOZ_KOKORO = "ef_dora"
+VOZ_EDGE = "es-NI-FedericoNeural"
+VOCES_PROHIBIDAS = {
+    VOZ_KOKORO: "Kokoro, registro femenino generico: baneada por sonar a IA (§71)",
+    VOZ_EDGE: "edge-tts, 179 ppm: baneada por sonar a IA (§71/§124)",
+}
+
+
+def voz_prohibida(voz: str):
+    """Devuelve el motivo si la voz esta baneada; None si puede usarse."""
+    return VOCES_PROHIBIDAS.get((voz or "").strip())
 
 DECLARACION_PLANTILLA = (
     "Declaracion de voz: la locucion de este video fue generada con sintesis de voz "
@@ -82,12 +102,20 @@ def get_clean_narration_text():
         print(f"ERROR: {NARRATION_PATH} no existe. Ejecuta python scripts/gen_script.py primero.")
         sys.exit(1)
     raw = NARRATION_PATH.read_text(encoding="utf-8")
-    # Remover encabezados de tiempo como [A1 - 0:00 - 0:20]
     clean_lines = []
     for line in raw.splitlines():
         line = line.strip()
+        if not line:
+            continue
+        # Comentarios y cabeceras del guion no se leen: contarlas inflaba las
+        # palabras de un narration.txt que aun decia "# Pendiente de generar".
+        if line.startswith("#"):
+            continue
+        # Encabezados de tiempo [A1 - 0:00 - 0:20] y marcas de pausa
+        # [pausa 0.6 s]: son instrucciones, no frases.
         if line.startswith("[") and line.endswith("]"):
             continue
+        line = " ".join(re.sub(r"\[pausa[^\]]*\]", " ", line).split())
         if line:
             clean_lines.append(line)
     return " ".join(clean_lines)
@@ -147,13 +175,20 @@ def try_chatterbox(text, vram):
         return False
 
 def try_kokoro(text):
+    motivo = voz_prohibida(VOZ_KOKORO)
+    if motivo:
+        print(f"  BANEADA: voz '{VOZ_KOKORO}' no se usa. {motivo}")
+        return False
     print("  Intentando sintesis con Kokoro TTS (modelo rapido y natural)...")
     try:
         from kokoro import KPipeline
         import soundfile as sf
         import numpy as np
         pipeline = KPipeline(lang_code="e")
-        generator = pipeline(text, voice="ef_dora", speed=0.92, split_pattern=r"\n+")
+        # 0.92 es la cadencia natural de esta voz. No se toca: estirar la voz
+        # para cuadrar un numero fue el error del simulacro. Si no entra, se
+        # corta el guion.
+        generator = pipeline(text, voice=VOZ_KOKORO, speed=0.92, split_pattern=r"\n+")
         chunks = [audio for _, _, audio in generator]
         if chunks:
             full_audio = np.concatenate(chunks)
@@ -168,12 +203,16 @@ def try_kokoro(text):
         return False
 
 def try_edge_tts(text):
+    motivo = voz_prohibida(VOZ_EDGE)
+    if motivo:
+        print(f"  BANEADA: voz '{VOZ_EDGE}' no se usa. {motivo}")
+        return False
     print("  Intentando sintesis con Edge TTS (motor neural)...")
     try:
         import edge_tts
         import asyncio
         async def _run():
-            communicate = edge_tts.Communicate(text, "es-NI-FedericoNeural")
+            communicate = edge_tts.Communicate(text, VOZ_EDGE)
             await communicate.save(str(TMP_MP3))
         asyncio.run(_run())
         if TMP_MP3.exists() and TMP_MP3.stat().st_size > 1000:
@@ -186,42 +225,28 @@ def try_edge_tts(text):
         print(f"  WARN: edge-tts fallo: {e}")
         return False
 
-def generate_emergency_mock_wav(text):
-    """Genera una pista WAV silenciosa o de referencia para no detener el pipeline si no hay motor TTS instalado."""
-    print("  Generando pista de audio guia (metronomo / referencia de duracion)...")
-    try:
-        import wave
-        import struct
-        import math
-        sample_rate = 22050
-        # Duracion proporcional al texto: ~135 palabras por minuto
-        words = len(text.split())
-        duration_s = min(max(int((words / 135) * 60), 20), 120)
-        num_samples = duration_s * sample_rate
-        
-        with wave.open(str(TMP_WAV), 'w') as f:
-            f.setnchannels(1)
-            f.setsampwidth(2)
-            f.setframerate(sample_rate)
-            # Tono muy sutil cada segundo (metronomo guia)
-            for i in range(num_samples):
-                t = i / sample_rate
-                val = 0
-                if (i % sample_rate) < 1500: # bip breve al inicio de cada segundo
-                    val = int(800 * math.sin(2 * math.pi * 440 * t))
-                f.writeframes(struct.pack('<h', val))
-        if not _finalizar("guia_simulada", TMP_WAV):
-            return False
-        global SIMULADO
-        SIMULADO = True
-        print(f"  NOTA: Generada pista de referencia tecnica ({duration_s}s) en {OUT_MP4}.")
-        print("  Para habilitar voces neuronales humanas reales, instala:")
-        print("    pip install kokoro soundfile numpy")
-        print("    O bien: pip install edge-tts")
-        return True
-    except Exception as e:
-        print(f"  ERROR al crear audio de emergencia: {e}")
+def aceptar_voz_humana(ruta):
+    """Toma la grabacion del equipo como locucion oficial (§71).
+
+    El camino normal no es un motor TTS: una persona lee el guion y entrega el
+    audio. Se transcodifica a la misma entrega (MP4/AAC) y el manifiesto queda
+    con motor "humano" para que el pautado no declare IA que no existe.
+    """
+    global MOTOR_USADO
+    origen = pathlib.Path(ruta)
+    if not origen.is_file():
+        print(f"  ERROR: no existe el audio grabado {origen}.")
         return False
+    print(f"\n  Voz humana: {origen.name} ({origen.stat().st_size / 1024 / 1024:.2f} MB)")
+    MOTOR_USADO = "humano"
+    if not convert_to_mp4(origen):
+        MOTOR_USADO = ""
+        return False
+    # Una declaracion de IA anterior ya no aplica a una voz humana.
+    if DECLARACION_PATH.exists():
+        DECLARACION_PATH.unlink()
+    return True
+
 
 def _segundos_reales():
     """Duracion medida del MP4 entregado. None si no hay forma de leerla."""
@@ -250,6 +275,22 @@ def escribir_manifest(texto):
     sintetica = motor not in {"humano"}
     palabras = len(texto.split())
     segundos = _segundos_reales()
+    # Contra que ppm se escribio el guion: la voz anterior medida si existe,
+    # si no la humana (comun.WPM). Sin esto el check comparaba la voz de un
+    # humano lento contra 135 y aconsejaba recortar cuando habia que escribir mas.
+    ritmo_previo = None
+    try:
+        previo = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        if not previo.get("simulado"):
+            medido = float(previo.get("ppm") or 0) or None
+            # Un ppm fuera del rango de habla (60-400) es una medida rota: si se
+            # hereda, el plan se vuelve absurdo (se llego a heredar 6 ppm) y el
+            # check de ritmo pide recortar un guion que esta bien.
+            if medido and 60 <= medido <= 400:
+                ritmo_previo = medido
+    except (OSError, ValueError, TypeError):
+        ritmo_previo = None
+    plan_ppm = round(ritmo_previo or WPM, 1)
     datos = {
         "generado": datetime.datetime.now().isoformat(timespec="seconds"),
         "motor": motor,
@@ -258,6 +299,7 @@ def escribir_manifest(texto):
         "watermark": "PerTh" if motor == "chatterbox" else None,
         "palabras": palabras,
         "segundos": segundos,
+        "plan_ppm": plan_ppm,
         "ppm": round(palabras / segundos * 60, 1) if segundos and palabras else None,
         "archivo": str(OUT_MP4),
         "nota": (
@@ -281,16 +323,33 @@ def escribir_manifest(texto):
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Sintetiza script/narration.txt a assets/voice/narration.mp4 (un proceso GPU a la vez)."
+        description="Locucion del pitch: usa la grabacion del equipo (--humano) o sintetiza si no hay voz (un proceso GPU a la vez)."
     )
     parser.add_argument(
         "--si",
         action="store_true",
         help="sintetiza aunque narration.txt salga vacio",
     )
+    parser.add_argument(
+        "--humano",
+        metavar="AUDIO",
+        default=None,
+        help="usa la grabacion del equipo (wav/mp3/m4a) como locucion, sin TTS",
+    )
     args = parser.parse_args(argv)
 
     text = get_clean_narration_text()
+    if args.humano:
+        if not text.strip() and not args.si:
+            print("ALTO: script/narration.txt sin texto; el ppm de la voz no se puede medir.")
+            return 1
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        if not aceptar_voz_humana(args.humano):
+            return 1
+        escribir_manifest(text)
+        print(f"\n  OK: locucion humana en {OUT_MP4} "
+              f"(el pautado no declara IA: la voz es del equipo)")
+        return 0
     if not text.strip() and not args.si:
         # Sin guion la sintesis deja audio y manifiesto de relleno que parecen entregables.
         print("ALTO: script/narration.txt sin texto. assets/voice se queda como esta.")
@@ -329,7 +388,14 @@ def main(argv=None) -> int:
         )
 
     if not success:
-        generate_emergency_mock_wav(text)
+        # §71: una pista de metronomo no es locucion. Se dice que falta y se para.
+        print("\n  ALTO: ningun motor entrego voz.")
+        print("  Camino normal: graba tu voz leyendo el guion y entrega el audio con")
+        print("    python scripts/gen_voice.py --humano ruta/al/audio.wav")
+        print("  Voces sinteticas baneadas por sonar a IA:")
+        for voz, motivo in VOCES_PROHIBIDAS.items():
+            print(f"    - {voz}: {motivo}")
+        return 1
 
     if OUT_MP4.exists():
         escribir_manifest(text)

@@ -17,6 +17,25 @@ utf8()
 BUDGET_JSON = pathlib.Path("budget/budget.json")
 BRIEF_JSON = pathlib.Path("brief.json")
 
+PORTADAS = {"en", "es", "en-us", "es-ni", "en-gb", "es-es", "us", "ni"}
+BUSCADORES = ("/search", "/catalogsearch", "/buscar", "/categoria", "/category", "/collections/all")
+
+def url_de_producto(enlace):
+    """La portada o un buscador no dejan ver el precio: la fila exige ficha."""
+    from urllib.parse import urlparse, parse_qs
+    p = urlparse(enlace)
+    if not p.scheme or not p.netloc:
+        return False
+    ruta = p.path.strip("/").lower()
+    if not ruta or ruta in PORTADAS:
+        return False
+    if any(m in p.path.lower() for m in BUSCADORES):
+        return False
+    consulta = parse_qs(p.query)
+    if any(k in consulta for k in ("q", "s", "search", "query")):
+        return False
+    return True
+
 def main():
     if not BUDGET_JSON.exists():
         print("ERROR: budget/budget.json no existe.")
@@ -104,9 +123,23 @@ def main():
                 f"Fila {i} ({name}): precio sin evidencia (screenshot). "
                 "Agrega evidencia o marca la fila [PENDIENTE_VERIFICACION]."
             )
+        elif not pathlib.Path(evidencia).is_file():
+            errors.append(
+                f"Fila {i} ({name}): la evidencia '{evidencia}' no existe; "
+                "captura la pagina del producto antes de dar el precio por bueno."
+            )
         enlace = str(it.get("fuente_url") or it.get("url", "")).strip()
         if not (enlace.startswith("http://") or enlace.startswith("https://")):
             errors.append(f"Fila {i} ({name}): fuente invalida o ausente ('{enlace}').")
+        elif not url_de_producto(enlace):
+            errors.append(
+                f"Fila {i} ({name}): '{enlace}' es portada o buscador, no la ficha "
+                "del producto. Abre el producto con el navegador y pega esa URL."
+            )
+        if it.get("verificado") is not True:
+            errors.append(
+                f"Fila {i} ({name}): precio no marcado como verificado en el navegador."
+            )
 
         # Chequeo Fecha
         date = it.get("date", "").strip()

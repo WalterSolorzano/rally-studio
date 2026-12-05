@@ -161,3 +161,37 @@ def test_wpm_en_el_rango_humano_se_respeta(tmp_path):
     archivo.write_text(_guion(), encoding="utf-8")
     assert main([str(archivo), "--nombre", "Cacao Norte", "--wpm", "110"]) == 0
     assert main([str(archivo), "--nombre", "Cacao Norte", "--wpm", "0"]) == 1
+
+
+# ── H-55: cuando el audio existe, manda el audio medido, no la regla de tres ──
+
+
+def _con_manifest(tmp_path, monkeypatch, datos):
+    import scripts.verificar_guion as vg
+
+    archivo = tmp_path / "guion.md"
+    archivo.write_text("## ACTO 1\n" + "agua " * 400, encoding="utf-8")
+    voz = tmp_path / "assets" / "voice"
+    voz.mkdir(parents=True)
+    (voz / "voice_manifest.json").write_text(
+        __import__("json").dumps(datos), encoding="utf-8"
+    )
+    monkeypatch.setattr(vg, "RAIZ", tmp_path)
+    return vg.main([str(archivo)])
+
+
+def test_audio_medido_manda_sobre_la_regla_de_palabras(tmp_path, monkeypatch):
+    # 400 palabras a 143 wpm dan 167 s y el texto solo no cabe; el MP4 mide 119,3 s.
+    codigo = _con_manifest(
+        tmp_path, monkeypatch,
+        {"segundos": 119.3, "palabras": 474, "simulado": False},
+    )
+    assert codigo == 0
+
+
+def test_manifest_simulado_no_salva_el_guion(tmp_path, monkeypatch):
+    codigo = _con_manifest(
+        tmp_path, monkeypatch,
+        {"segundos": 119.3, "palabras": 474, "simulado": True},
+    )
+    assert codigo == 1

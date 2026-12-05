@@ -41,16 +41,21 @@ def _costo_declarado(items):
     for x in items:
         if not isinstance(x, dict):
             continue
+        nota = str(x.get("nota") or "")
+        if "PENDIENTE_VERIFICACION" in nota:
+            continue
         try:
             if x.get("total"):
                 total += float(x["total"])
                 continue
             unidades = float(x.get("units") or 0)
-            unitario = x.get("unit_cost") or x.get("unit_cost_usd") or x.get("unit_cost_nio")
+            if x.get("unit_cost_nio") not in (None, ""):
+                total += unidades * float(x["unit_cost_nio"])
+                moneda = "C$"
+                continue
+            unitario = x.get("unit_cost") or x.get("unit_cost_usd")
             if unitario:
                 total += unidades * float(unitario)
-            if x.get("unit_cost_nio"):
-                moneda = "C$"
         except (TypeError, ValueError):
             continue
     return (total, moneda) if total > 0 else (None, moneda)

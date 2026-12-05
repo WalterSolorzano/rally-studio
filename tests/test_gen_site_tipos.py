@@ -110,6 +110,20 @@ def test_tipo_invalido_no_genera(gen_site):
     assert not (raiz / "site" / "index.html").exists()
 
 
+def test_no_sobrescribe_una_pieza_hecha_a_mano(gen_site, capsys):
+    """H-7: si site/index.html no lo genero gen_site.py, la plantilla no lo pisa."""
+    gs, raiz = gen_site
+    (raiz / "brief.json").write_text(
+        json.dumps({"project_name": "Proyecto de prueba"}), encoding="utf-8"
+    )
+    salida = raiz / "site" / "index.html"
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    salida.write_text("<html>pieza hecha a mano</html>", encoding="utf-8")
+    assert gs.main([]) == 1
+    assert "ALTO" in capsys.readouterr().out
+    assert "pieza hecha a mano" in salida.read_text(encoding="utf-8")
+
+
 def test_landing_sin_reto_se_detiene(gen_site, capsys):
     gs, raiz = gen_site
     assert gs.main([]) == 1

@@ -76,13 +76,20 @@ def test_cantidades_salen_del_bom():
     assert bueno == []
 
 
-def _corre(items):
+def _corre(items, crear_evidencia=True):
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         raiz = Path(tmp)
         (raiz / "budget").mkdir()
         (raiz / "brief.json").write_text(json.dumps(BRIEF), encoding="utf-8")
         (raiz / "budget" / "budget.json").write_text(json.dumps(items), encoding="utf-8")
+        if crear_evidencia:
+            for fila in items:
+                ev = fila.get("evidencia")
+                if ev:
+                    ruta = raiz / ev
+                    ruta.parent.mkdir(parents=True, exist_ok=True)
+                    ruta.write_bytes(b"\x89PNG\r\n\x1a\n")
         p = subprocess.run(
             [sys.executable, str(SCRIPT)], cwd=str(raiz),
             capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -126,3 +133,84 @@ def test_validate_acepta_pendiente_sin_precio():
     }
     codigo, salida = _corre([pendiente])
     assert codigo == 0, salida
+
+
+def test_validate_rechaza_url_de_portada():
+    # La portada del proveedor no muestra el precio: no sirve como fuente.
+    fila = dict(BASE, url="https://www.digikey.com", fuente_url="https://www.digikey.com")
+    codigo, salida = _corre([fila])
+    assert codigo == 1, salida
+    assert "portada" in salida.lower()
+
+
+def test_validate_rechaza_evidencia_inexistente():
+    # Una ruta escrita a mano no es una captura: el archivo tiene que existir.
+    codigo, salida = _corre([dict(BASE)], crear_evidencia=False)
+    assert codigo == 1, salida
+    assert "no existe" in salida.lower()
+
+
+# ── H-8/H-53: una sola regla de moneda y las filas por cotizar no suman ──────
+
+
+def test_pautado_no_suma_por_cotizar_y_prefiere_cordobas():
+    import gen_pautado
+
+    total, moneda = gen_pautado._costo_declarado([
+        {"units": 2, "unit_cost_nio": 100, "unit_cost_usd": 3},
+        {"units": 1, "unit_cost_usd": 999, "nota": "PENDIENTE_VERIFICACION"},
+    ])
+    assert moneda == "C$"
+    assert total == 200
+
+
+def test_canvas_total_en_la_moneda_del_rally_y_sin_por_cotizar(tmp_path, monkeypatch):
+    import gen_canvas
+
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "budget").mkdir()
+    (tmp_path / "brief.json").write_text(json.dumps({
+        "project_name": "Proyecto", "team_name": "Equipo",
+        "rally_type": "nacional", "exchange_rate_bcn": 36.6,
+    }), encoding="utf-8")
+    (tmp_path / "budget" / "budget.json").write_text(json.dumps([
+        {"element": "A", "units": 2, "unit_cost_nio": 100},
+        {"element": "C", "units": 1, "unit_cost_usd": 999,
+         "nota": "PENDIENTE_VERIFICACION"},
+    ]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    assert gen_canvas.main([]) == 0
+    texto = (tmp_path / "docs" / "canvas.md").read_text(encoding="utf-8")
+    assert "200.00 C$" in texto
+    assert "999" not in texto
+
+
+def test_excel_no_suma_lo_que_el_validador_marca_no_verificado(tmp_path, monkeypatch):
+    """§4: el total del Excel tiene que ser el mismo del validador."""
+    import openpyxl
+    import gen_budget
+
+    (tmp_path / "budget").mkdir()
+    (tmp_path / "brand").mkdir()
+    (tmp_path / "brief.json").write_text(json.dumps({
+        "project_name": "Proyecto", "team_name": "Equipo",
+        "rally_type": "nacional", "exchange_rate_bcn": 36.6,
+    }), encoding="utf-8")
+    (tmp_path / "brand" / "palette.json").write_text(json.dumps({
+        "_status": "aprobada", "primary": "#17869B",
+        "accent": "#8FD3DE", "text": "#0B2E36",
+    }), encoding="utf-8")
+    (tmp_path / "budget" / "budget.json").write_text(json.dumps([
+        {"element": "A", "units": 2, "unit_cost_nio": 100},
+        {"element": "B", "units": 1, "unit_cost_usd": 999,
+         "nota": "PENDIENTE_VERIFICACION"},
+    ]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    assert gen_budget.main([]) == 0
+    hoja = openpyxl.load_workbook(tmp_path / "budget" / "budget.xlsx").active
+    # Fila 5 = A, fila 6 = B, fila 7 = total.
+    assert hoja.cell(row=6, column=5).value == "Por cotizar"
+    assert hoja.cell(row=6, column=6).value == "Por cotizar"
+    assert hoja.cell(row=7, column=6).value == 200

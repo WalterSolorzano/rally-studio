@@ -66,6 +66,28 @@ def test_voz_rapida_tambien_se_marca(tmp_path):
     assert "+19%" in hallazgos[0]["que"]
 
 
+def test_la_voz_lenta_pide_recorte_no_estirar(tmp_path):
+    """Leer mas lento que el guion supuesto alarga la locucion: sobra guion."""
+    _manifest(tmp_path, 260, 156.0)  # 100 ppm frente a 135 de plan
+    hacer = duracion.revisar_ritmo(_audio(tmp_path))[0]["hacer"]
+    assert "recorta el guion" in hacer
+    assert "no estires" in hacer.lower()
+
+
+def test_la_voz_rapida_pide_mas_guion_no_acelerar(tmp_path):
+    """Leer mas rapido deja huecos: el guion se queda corto, hay que escribir mas."""
+    _manifest(tmp_path, 260, 97.5)  # 160 ppm frente a 135 de plan
+    hacer = duracion.revisar_ritmo(_audio(tmp_path))[0]["hacer"]
+    assert "escribe mas guion" in hacer
+    assert "no aceleres" in hacer.lower()
+
+
+def test_el_plan_puede_ser_una_voz_medida_antes(tmp_path):
+    """Si la IA habla a 240 ppm y el guion se escribio a 240, no hay desvio."""
+    _manifest(tmp_path, 480, 120.0, plan_ppm=240.0)  # 240 ppm exacto
+    assert duracion.revisar_ritmo(_audio(tmp_path)) == []
+
+
 def test_pista_simulada_no_se_mide(tmp_path):
     _manifest(tmp_path, 260, 115.0, simulado=True)
     assert duracion.revisar_ritmo(_audio(tmp_path)) == []
@@ -127,3 +149,60 @@ def test_gen_voice_sin_medicion_deja_nulos(tmp_path, monkeypatch):
     datos = json.loads(manifest.read_text(encoding="utf-8"))
     assert datos["segundos"] is None
     assert datos["ppm"] is None
+
+
+def test_gen_voice_hereda_el_plan_de_la_voz_anterior(tmp_path, monkeypatch):
+    """El plan es la ppm que ya se midio; sin voz previa es la humana."""
+    import gen_voice
+
+    manifest = tmp_path / "voice_manifest.json"
+    monkeypatch.setattr(gen_voice, "MANIFEST_PATH", manifest)
+    monkeypatch.setattr(gen_voice, "DECLARACION_PATH", tmp_path / "declaracion_ia.txt")
+    monkeypatch.setattr(gen_voice, "OUT_DIR", tmp_path)
+    monkeypatch.setattr(gen_voice, "SIMULADO", False, raising=False)
+    monkeypatch.setattr(gen_voice, "MOTOR_USADO", "humano")
+    monkeypatch.setattr(gen_voice, "_segundos_reales", lambda: 120.0)
+
+    gen_voice.escribir_manifest("palabra " * 270)
+    assert json.loads(manifest.read_text(encoding="utf-8"))["plan_ppm"] == 135.0
+
+    monkeypatch.setattr(gen_voice, "_segundos_reales", lambda: 67.5)
+    gen_voice.escribir_manifest("palabra " * 270)  # 240 ppm
+    datos = json.loads(manifest.read_text(encoding="utf-8"))
+    assert datos["ppm"] == 240.0
+    assert datos["plan_ppm"] == 135.0  # el plan se hereda de la voz previa
+
+    monkeypatch.setattr(gen_voice, "_segundos_reales", lambda: 67.5)
+    gen_voice.escribir_manifest("palabra " * 270)
+    datos = json.loads(manifest.read_text(encoding="utf-8"))
+    assert datos["plan_ppm"] == 240.0, "al repetir, el plan ya es la voz medida"
+
+
+def test_texto_de_video_limpio_no_tiene_hallazgos():
+    assert duracion.revisar_texto_video(
+        "La red de Managua avisa antes de que falte el agua.", "narration.txt"
+    ) == []
+
+
+def test_texto_de_video_rechaza_simulado():
+    hallazgos = duracion.revisar_texto_video(
+        "Este es un panel simulado para la demo.", "narration.txt"
+    )
+    assert [h["gravedad"] for h in hallazgos] == ["critico"]
+    assert "simulado" in hallazgos[0]["que"]
+
+
+def test_texto_de_video_rechaza_managua_nicaragua():
+    hallazgos = duracion.revisar_texto_video(
+        "Brisa opera en Managua, Nicaragua.", "narration.txt"
+    )
+    assert len(hallazgos) == 1
+    assert "Managua" in hallazgos[0]["que"]
+
+
+def test_texto_de_video_rechaza_comentario_de_ia():
+    hallazgos = duracion.revisar_texto_video(
+        "Como IA, te muestro la consola.", "narration.txt"
+    )
+    assert [h["gravedad"] for h in hallazgos] == ["critico"]
+    assert "IA" in hallazgos[0]["que"]

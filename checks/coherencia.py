@@ -36,6 +36,14 @@ _MARCADOR = re.compile(r"\{/?SEC_[A-Z_]+\}", re.IGNORECASE)
 # segundos que el guion anota entre parentesis para cada acto.
 _CODIGO_ODS = re.compile(r"\bods\s*\d+(?:\s*(?:,|y|/)\s*\bods\s*\d+)*", re.IGNORECASE)
 _ID_RETO = re.compile(r"\b[A-ZÁÉÍÓÚÑ]+_\d+\b")
+# El reto del comite se cita como "Desafio #03" o "Reto 3": ese digito es un
+# identificador, no una cifra del pitch que el jurado vaya a cruzar.
+_ID_RETO_CORTO = re.compile(
+    r"\b(?:reto|desaf[ií]o|challenge)\s*#?\s*\d{1,3}\b", re.IGNORECASE
+)
+# Un ano de una fuente (2020, 2023) fecha la evidencia; no es una cifra que el
+# video tenga que repetir.
+_ANIO = re.compile(r"(?:19|20)\d{2}")
 _SEGUNDOS_ACTO = re.compile(r"\(\s*\d{1,3}\s*s\s*\)")
 # Una indicacion de tempo ("(80-90 bpm)") vive en la columna de sonido del
 # shotlist: es una instruccion de montaje, no una cifra del pitch.
@@ -129,6 +137,7 @@ def extraer(texto: str) -> dict[str, dict]:
     texto = _MARCADOR.sub(" ", texto)
     texto = _CODIGO_ODS.sub(" ", texto)
     texto = _ID_RETO.sub(" ", texto)
+    texto = _ID_RETO_CORTO.sub(" ", texto)
     texto = _SEGUNDOS_ACTO.sub(" ", texto)
     texto = _TEMPO.sub(" ", texto)
     texto = _ENUMERACION.sub("", texto)
@@ -146,6 +155,8 @@ def extraer(texto: str) -> dict[str, dict]:
         despues = texto[match.end():match.end() + 12].lower()
         moneda = any(simbolo in antes for simbolo in _MONEDA)
         porcentaje = despues.lstrip().startswith("%")
+        if _ANIO.fullmatch(valor) and not moneda and not porcentaje:
+            continue
         try:
             numero = float(valor)
         except ValueError:
@@ -434,6 +445,15 @@ def _costo_partida(p):
     return None
 
 
+def _tasa_bcn():
+    """Tasa cordoba/dolar declarada en brief.json; 0 si no se puede leer."""
+    try:
+        brief = json.loads(pathlib.Path("brief.json").read_text(encoding="utf-8"))
+        return float(brief.get("exchange_rate_bcn") or 0)
+    except (OSError, ValueError, TypeError):
+        return 0.0
+
+
 def costos_declarados(texto, partidas):
     """Cifra monetaria grande en el texto que no cuadra con el presupuesto verificado.
 
@@ -441,22 +461,36 @@ def costos_declarados(texto, partidas):
     (fuente+evidencia). Si no hay ninguna que la respalde, es un hallazgo, no un adorno.
     """
     partidas = [p for p in partidas if isinstance(p, dict)] if isinstance(partidas, list) else []
-    subtotales = []
-    total = 0.0
+    tasa = _tasa_bcn()
+    subtotales_usd, subtotales_nio = [], []
+    total_usd = total_nio = 0.0
     for p in partidas:
         if p.get("verificado") is not True:
             continue
-        costo = _costo_partida(p)
-        if costo is None:
-            continue
+        usd = _costo_partida(p)
+        nio = p.get("unit_cost_nio")
+        if nio in (None, ""):
+            nio = round(usd * tasa, 2) if usd is not None and tasa else None
         try:
             unidades = float(p.get("units") or 1)
         except (TypeError, ValueError):
             unidades = 1.0
-        subtotal = round(unidades * costo, 2)
-        subtotales.append(subtotal)
-        total += subtotal
-    total = round(total, 2)
+        if usd is not None:
+            sub = round(unidades * usd, 2)
+            subtotales_usd.append(sub)
+            total_usd += sub
+        if nio is not None:
+            sub = round(unidades * float(nio), 2)
+            subtotales_nio.append(sub)
+            total_nio += sub
+    total_usd = round(total_usd, 2)
+    total_nio = round(total_nio, 2)
+    en_nio = bool(re.search(r"C\s*\$|c[oó]rdobas?", texto, re.IGNORECASE))
+    if en_nio and total_nio == 0 and total_usd > 0:
+        en_nio = False
+    total = total_nio if en_nio else total_usd
+    subtotales = subtotales_nio if en_nio else subtotales_usd
+    simbolo = "C$" if en_nio else "$"
     hallazgos = []
     for valor, datos in extraer(texto).items():
         if not datos.get("moneda"):
@@ -470,7 +504,7 @@ def costos_declarados(texto, partidas):
         if total == 0:
             hallazgos.append({
                 "gravedad": "importante",
-                "que": f"el texto declara ${v:,.0f} y no hay partidas verificadas que lo respalden",
+                "que": f"el texto declara {simbolo}{v:,.0f} y no hay partidas verificadas que lo respalden",
                 "hacer": "verifica el presupuesto (fuente+evidencia) o retira la cifra del texto",
                 "numero": valor,
             })
@@ -479,7 +513,7 @@ def costos_declarados(texto, partidas):
             continue
         hallazgos.append({
             "gravedad": "importante",
-            "que": f"el texto declara ${v:,.0f} y el presupuesto verificado suma ${total:,.0f}",
+            "que": f"el texto declara {simbolo}{v:,.0f} y el presupuesto verificado suma {simbolo}{total:,.0f}",
             "hacer": "unifica la cifra con el presupuesto verificado",
             "numero": valor,
         })

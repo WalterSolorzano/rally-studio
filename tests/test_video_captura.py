@@ -1,4 +1,5 @@
 """Capturador de recorrido UI real (plan base v2, Tarea 3.3)."""
+import struct
 import sys
 from pathlib import Path
 
@@ -70,3 +71,30 @@ def test_fallo_de_servidor_no_deja_archivos_a_medias(tmp_path):
         video_captura.capturar_recorrido(_shots(), "http://127.0.0.1:1/", salida)
     restos = list(salida.glob("*")) if salida.exists() else []
     assert restos == [], f"quedaron archivos a medias: {restos}"
+
+
+def _tamano_png(ruta):
+    """Ancho y alto del PNG leidos del IHDR (sin Pillow)."""
+    crudo = Path(ruta).read_bytes()
+    assert crudo[:8] == b"\x89PNG\r\n\x1a\n"
+    ancho, alto = struct.unpack(">II", crudo[16:24])
+    return ancho, alto
+
+
+def test_la_captura_movil_sale_a_3x_y_escritorio_a_2x(tmp_path):
+    """DPR fijo por vista: sin el, el PNG sale a 1x y se ve sucio en el video."""
+    url = _fixture(tmp_path)
+    salida = tmp_path / "out"
+    shots = [
+        {"tipo_vista": "app-movil", "accion": "reveal", "selector": "#pantalla",
+         "duracion_ms": 300},
+        {"tipo_vista": "escritorio", "accion": "reveal", "selector": "#pantalla",
+         "duracion_ms": 300},
+    ]
+    res = video_captura.capturar_recorrido(shots, url, salida)
+    ancho_m, alto_m = _tamano_png(res[0]["png"])
+    assert ancho_m == video_captura._VIEWPORT_MOVIL["width"] * 3
+    assert abs(alto_m - video_captura._VIEWPORT_MOVIL["height"] * 3) <= 2
+    ancho_e, alto_e = _tamano_png(res[1]["png"])
+    assert ancho_e == video_captura._VIEWPORT_DESK["width"] * 2
+    assert abs(alto_e - video_captura._VIEWPORT_DESK["height"] * 2) <= 2

@@ -32,6 +32,44 @@ MANIFEST_VOZ = "voice_manifest.json"
 _DURATION_RE = re.compile(r"Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)")
 _AUDIO_RE = re.compile(r"Stream #\d+:\d+.*?Audio:", re.IGNORECASE)
 
+_PROHIBIDO_VIDEO = [
+    (
+        re.compile(r"\bsimulad[oa]s?\b|\bsimulaci[oó]n(?:es)?\b", re.IGNORECASE),
+        "la palabra «simulado» o «simulación» no puede aparecer en el video",
+        "Di el hecho sin adjetivo: la consola muestra la red, no una demo.",
+    ),
+    (
+        re.compile(r"Managua\s*,?\s*Nicaragua", re.IGNORECASE),
+        "«Managua, Nicaragua» sobra: el país no se dice como coletilla",
+        "Deja solo «Managua».",
+    ),
+    (
+        re.compile(
+            r"\b(?:como (?:una? )?IA|soy (?:una? )?IA|modelo de lenguaje|"
+            r"inteligencia artificial|prompt)\b",
+            re.IGNORECASE,
+        ),
+        "comentario de la IA o del proceso dentro del video",
+        "El video muestra el producto y el territorio, no cómo se hizo.",
+    ),
+]
+
+
+def revisar_texto_video(texto: str, archivo: str | pathlib.Path) -> list[dict]:
+    """Prohibiciones de lenguaje del video: nada de simulado, país ni meta-IA."""
+    hallazgos: list[dict] = []
+    for patron, que, hacer in _PROHIBIDO_VIDEO:
+        match = patron.search(texto)
+        if not match:
+            continue
+        hallazgos.append({
+            "gravedad": "critico",
+            "archivo": str(archivo),
+            "que": f"{que}: «{match.group(0)}»",
+            "hacer": hacer,
+        })
+    return hallazgos
+
 
 def _candidatos(nombre: str) -> list[str]:
     return [
@@ -140,17 +178,29 @@ def revisar_ritmo(ruta: pathlib.Path) -> list[dict]:
     if not palabras or not segundos:
         return []
     ppm = datos.get("ppm") or (palabras / segundos * 60)
-    desvio = (ppm - WPM) / WPM
+    plan = float(datos.get("plan_ppm") or WPM)
+    desvio = (ppm - plan) / plan
     if abs(desvio) <= TOLERANCIA_RITMO:
         return []
-    duracion_plan = palabras / WPM * 60
+    duracion_plan = palabras / plan * 60
+    if ppm > plan:
+        # La voz salio mas rapida que la tasa con la que se escribio el guion:
+        # las mismas palabras duran menos de lo previsto y el video se queda con
+        # huecos. Falta guion, no sobra voz.
+        hacer = (f"La voz dice {palabras} palabras en {segundos:.0f} s; a {plan:.0f} ppm "
+                 f"tardarian {duracion_plan:.0f} s. La voz va mas rapido que el guion: "
+                 f"escribe mas guion. No aceleres la grabacion para llenar el tiempo.")
+    else:
+        # Habla mas lento que el guion supuesto: la locucion no cabe en el video.
+        hacer = (f"La voz dice {palabras} palabras en {segundos:.0f} s; a {plan:.0f} ppm "
+                 f"tardarian {duracion_plan:.0f} s. La voz va mas lento que el guion: "
+                 f"recorta el guion. No estires el audio para cuadrar el tiempo.")
     return [{
         "gravedad": "importante",
         "archivo": str(manifest),
         "que": (f"la voz entregada va a {ppm:.0f} ppm, {desvio:+.0%} sobre el plan "
-                f"de {WPM} ppm"),
-        "hacer": (f"{palabras} palabras a {WPM} ppm duran {duracion_plan:.0f} s; "
-                  f"esta voz las dice en {segundos:.0f} s. Recorta el guion o regenera."),
+                f"de {plan:.0f} ppm"),
+        "hacer": hacer,
     }]
 
 
@@ -205,12 +255,21 @@ def main(argv: list[str] | None = None) -> int:
     rutas = [pathlib.Path(p) for p in argv] if argv else [
         pathlib.Path("assets/voice/narration.mp4"),
     ]
+    texto_video = pathlib.Path("script/narration.txt")
+    hallazgos_texto = (
+        revisar_texto_video(texto_video.read_text(encoding="utf-8"), texto_video)
+        if texto_video.exists()
+        else []
+    )
     presentes = [p for p in rutas if p.exists()]
     if not presentes:
         print("  PENDIENTE: no hay archivos de video/locucion para medir.")
         print("  Rutas buscadas: " + ", ".join(str(p) for p in rutas))
+        if hallazgos_texto:
+            print(formatear(hallazgos_texto))
+            return 1
         return 1
-    hallazgos: list[dict] = []
+    hallazgos: list[dict] = list(hallazgos_texto)
     for ruta in presentes:
         duracion, _, motor = medir(ruta)
         etiqueta = f"{duracion:.1f} s" if duracion is not None else "ilegible"

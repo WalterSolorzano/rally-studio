@@ -98,16 +98,18 @@ def capturar_recorrido(shots: list[dict], base_url: str, salida_dir: Path) -> li
                             viewport=vp,
                             has_touch=movil,
                             is_mobile=movil,
+                            device_scale_factor=3 if movil else 2,
                             record_video_dir=str(videos),
                             record_video_size=vp,
                         )
                         page = ctx.new_page()
                         page.goto(base_url, timeout=15000, wait_until="load")
+                        page.evaluate("document.fonts.ready")
                         pre_png = fuera / f"{i:02d}.{shot.get('accion')}.pre.png"
                         _ejecutar_accion(page, shot, pre_png)
                         page.wait_for_timeout(int(shot.get("duracion_ms", 0) or 0))
                         png = fuera / f"{i:02d}.{shot.get('accion')}.png"
-                        page.screenshot(path=str(png))
+                        page.screenshot(path=str(png), animations="disabled", caret="hide")
                         ctx.close()
                         nuevos = [f for f in videos.glob("*") if f not in antes]
                         if not nuevos:

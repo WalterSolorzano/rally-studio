@@ -34,7 +34,7 @@ import re
 import sys
 from pathlib import Path
 
-if sys.platform == "win32":
+if sys.platform == "win32" and sys.stdout.isatty():
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -137,6 +137,57 @@ def _limpiar(texto: str) -> str:
 
 def _palabras(texto: str) -> int:
     return len([p for p in re.split(r"\s+", texto or "") if re.search(r"\w", p)])
+
+
+CIFRA = re.compile(
+    r"\d|\b(mil|cien|ciento|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|"
+    r"once|doce|trece|catorce|quince|veinte|treinta|cuarenta|cincuenta|sesenta|"
+    r"setenta|ochenta|noventa|cientos|millon|millones|mitad|tercio)\b",
+    re.IGNORECASE,
+)
+RESPIRA_PALABRAS = 24
+
+
+def _frases(texto: str) -> list[str]:
+    return [f.strip() for f in re.split(r"(?<=[.!?])\s+", texto or "") if f.strip()]
+
+
+def guia_de_entrega(texto: str) -> list[dict]:
+    """Una pista de voz por frase: fuerza, pausa y respiracion.
+
+    La voz es humana, no un motor: el guion tiene que decir como se dice.
+    - abre fuerte: la primera frase carga el acto;
+    - la cifra se dice sola y se deja caer con silencio;
+    - frase larga: marcar respiracion antes del punto;
+    - el cierre baja para no sonar a anuncio.
+    """
+    frases = _frases(texto)
+    guia = []
+    for i, frase in enumerate(frases):
+        n = _palabras(frase)
+        respira = n > RESPIRA_PALABRAS
+        if i == 0:
+            fuerza, pausa = "alta", 0.6
+        elif CIFRA.search(frase):
+            fuerza, pausa = "alta", 1.0 if respira else 0.8
+        elif frase.endswith("?"):
+            fuerza, pausa = "alta", 0.5
+        elif respira:
+            fuerza, pausa = "media", 1.0
+        elif i == len(frases) - 1:
+            fuerza, pausa = "baja", 1.2
+        else:
+            fuerza, pausa = "media", 0.5
+        if i == len(frases) - 1 and len(frases) > 1 and not CIFRA.search(frase):
+            fuerza, pausa = "baja", 1.2
+        guia.append({
+            "frase": frase,
+            "fuerza": fuerza,
+            "pausa": pausa,
+            "respira": respira,
+            "palabras": n,
+        })
+    return guia
 
 
 def leer_guion(ruta: Path) -> dict[str, str]:
@@ -412,6 +463,7 @@ def construir(acts_txt: dict[str, str], shots: list[dict], brief: dict, wpm: int
         "static_max": STATIC_MAX,
         "actos": auditoria["actos"],
         "textos": acts_txt,
+        "entrega": {clave: guia_de_entrega(texto) for clave, texto in acts_txt.items()},
         "shots": shots,
         "total_palabras": auditoria["total_palabras"],
         "total_estimado": auditoria["total_estimado"],

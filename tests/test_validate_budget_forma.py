@@ -32,7 +32,7 @@ FILA_OK = {
 }
 
 
-def corre(items):
+def corre(items, crear_evidencia=True):
     import tempfile
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -40,6 +40,10 @@ def corre(items):
         (raiz / "budget").mkdir()
         (raiz / "brief.json").write_text(json.dumps(BRIEF), encoding="utf-8")
         (raiz / "budget" / "budget.json").write_text(json.dumps(items), encoding="utf-8")
+        if crear_evidencia:
+            evidencia = raiz / "audit" / "evidencia_presupuesto"
+            evidencia.mkdir(parents=True)
+            (evidencia / "sensor.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         p = subprocess.run(
             [sys.executable, str(SCRIPT)],
             cwd=str(raiz), capture_output=True, text=True,
@@ -52,6 +56,12 @@ def test_una_partida_correcta_pasa():
     codigo, salida = corre([dict(FILA_OK)])
     assert codigo == 0, salida
     assert "Traceback" not in salida
+
+
+def test_evidencia_inexistente_rechaza():
+    codigo, salida = corre([dict(FILA_OK)], crear_evidencia=False)
+    assert codigo == 1, salida
+    assert "no existe" in salida
 
 
 @pytest.mark.parametrize("units", [0, -3])

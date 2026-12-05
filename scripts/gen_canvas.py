@@ -66,16 +66,20 @@ def main(argv=None):
     total_budget = 0.0
     moneda = "USD"
     for it in budget_items:
+        if "PENDIENTE_VERIFICACION" in str(it.get("nota") or ""):
+            continue
         try:
             unidades = float(it.get("units") or 1)
             if it.get("total"):
                 total_budget += float(it["total"])
                 continue
-            costo = it.get("unit_cost_usd") or it.get("unit_cost") or it.get("unit_cost_nio")
+            if it.get("unit_cost_nio") not in (None, ""):
+                total_budget += unidades * float(it["unit_cost_nio"])
+                moneda = "C$"
+                continue
+            costo = it.get("unit_cost_usd") or it.get("unit_cost")
             if costo:
                 total_budget += unidades * float(costo)
-            if it.get("unit_cost_nio"):
-                moneda = "C$"
         except (TypeError, ValueError):
             continue
     monto = f"{total_budget:,.2f} C$" if moneda == "C$" else f"${total_budget:,.2f} USD"

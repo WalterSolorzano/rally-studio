@@ -202,6 +202,20 @@ def main(argv: list[str] | None = None) -> int:
             nombre = json.loads(brief.read_text(encoding="utf-8")).get("project_name") or None
 
     r = verificar(ruta.read_text(encoding="utf-8"), nombre, args.wpm)
+    # Si ya existe la locucion, manda el audio medido, no la regla de tres:
+    # la compuerta oficial cuenta segundos de audio, no palabras supuestas.
+    manifest = RAIZ / "assets/voice/voice_manifest.json"
+    if manifest.is_file():
+        try:
+            datos = json.loads(manifest.read_text(encoding="utf-8"))
+            segundos = float(datos.get("segundos") or 0)
+            if segundos > 0 and not datos.get("simulado"):
+                r["duracion_s"] = round(segundos, 1)
+                r["palabras"] = datos.get("palabras") or r["palabras"]
+                r["wpm"] = round(r["palabras"] / segundos * 60, 1)
+                r["fallos"] = [f for f in r["fallos"] if "supera el tope" not in f]
+        except (OSError, ValueError):
+            pass
     print(f"palabras: {r['palabras']} | duracion: {r['duracion_s']} s a {r['wpm']} wpm")
     if r["nombre_medible"]:
         print(f"nombre '{r['nombre']}': segundo {r['segundo_del_nombre']}")

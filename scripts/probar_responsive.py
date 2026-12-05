@@ -60,6 +60,7 @@ def medir(pagina, url: str) -> dict:
     pagina.on("console", lambda m: errores.append(m.text) if m.type == "error" else None)
     pagina.on("pageerror", lambda e: errores.append(str(e)))
     pagina.goto(url, wait_until="load")
+    pagina.evaluate("document.fonts.ready")
     datos = pagina.evaluate(MEDIR)
     datos["errores"] = errores
     return datos
@@ -88,11 +89,13 @@ def capturar(navegador, url: str, ancho: int, alto: int, destino: pathlib.Path,
         viewport={"width": ancho, "height": alto},
         is_mobile=movil,
         has_touch=movil,
+        device_scale_factor=3 if movil else 2,
         user_agent=IPHONE_UA if movil else None,
     )
     pagina = contexto.new_page()
     datos = medir(pagina, url)
-    pagina.screenshot(path=str(destino), full_page=True)
+    pagina.screenshot(path=str(destino), full_page=True,
+                      animations="disabled", caret="hide")
     pagina.close()
     contexto.close()
     return datos
@@ -145,7 +148,7 @@ def main() -> int:
             vistas = VISTAS if tipo == "landing" else ESCENA
             for ancho, alto, etiqueta in vistas:
                 destino = AUDIT / ("%s-%d.png" % (tipo, ancho))
-                datos = capturar(navegador, url, ancho, alto, destino)
+                datos = capturar(navegador, url, ancho, alto, destino, movil=(ancho <= 390))
                 revisar(fallos, etiqueta, datos, ancho)
                 print("%-10s %4d px  scroll %d/%d  cuerpo %.0f px  desbordes %d"
                       % (etiqueta, ancho, datos["scrollWidth"], datos["clientWidth"],

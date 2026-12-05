@@ -327,10 +327,11 @@ def main(argv=None) -> int:
 
     with sync_playwright() as pw:
         navegador = pw.chromium.launch()
-        pagina = navegador.new_page(viewport={"width": ANCHO, "height": ALTO}, device_scale_factor=1)
+        pagina = navegador.new_page(viewport={"width": ANCHO, "height": ALTO}, device_scale_factor=2)
         pagina.goto(temporal.as_uri())
+        pagina.evaluate("document.fonts.ready")
         pagina.wait_for_timeout(700)
-        pagina.screenshot(path=str(SALIDA))
+        pagina.screenshot(path=str(SALIDA), animations="disabled", caret="hide")
         navegador.close()
     temporal.unlink(missing_ok=True)
     print(

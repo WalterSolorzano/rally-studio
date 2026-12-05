@@ -7,7 +7,8 @@ Reglas de contenido:
   - Un claim solo entra si es relevante al reto elegido (challenge_id o titulo).
     Si no hay claims relevantes se usa un planteamiento cualitativo: nunca se
     inyectan cifras de otro desafio ni se inventan datos.
-  - La narracion apunta a 240-270 palabras para llenar 120 segundos.
+  - La narracion se escribe al techo que dicta la voz (240-270 palabras es referencia
+  de escritura, no una duracion: la duracion se mide en el audio final).
   - La cifra de costo sale de budget/budget.json; no se hardcodea.
 """
 import argparse
@@ -19,7 +20,7 @@ import sys
 import unicodedata
 
 from moneda import contexto, costo_unitario, costo_unitario_usd
-from comun import DURACION, WPM_MIN_LOCUCION, utf8, ods_texto
+from comun import DURACION, WPM, WPM_MAX_LOCUCION, WPM_MIN_LOCUCION, utf8, ods_texto
 utf8()
 
 # Windows UTF-8 safety
@@ -27,11 +28,15 @@ utf8()
 BRIEF_PATH = pathlib.Path("brief.json")
 CLAIMS_PATH = pathlib.Path("research/claims.json")
 BUDGET_PATH = pathlib.Path("budget/budget.json")
+MANIFEST_VOZ = pathlib.Path("assets/voice/voice_manifest.json")
 
 PALABRAS_MIN = 240
 # Derivado, no copiado: 260 palabras a 130 ppm son 120,0 s, el techo justo.
 PALABRAS_MAX = int(WPM_MIN_LOCUCION * DURACION / 60)
-PALABRAS_OBJETIVO = 258
+# Colchon del objetivo: se escribe un 2 % por debajo de lo que cabe, para que
+# la locucion no tenga que correr al final. No es una cifra fija de palabras:
+# depende de quien lee.
+COLCHON_OBJETIVO = 0.98
 
 # Palabras demasiado genericas: no sirven para decidir si un claim es del reto.
 STOPWORDS = {
@@ -404,23 +409,101 @@ def _palabras(texto: str) -> int:
     return len(texto.split())
 
 
-def _armar_narracion(partes: dict) -> dict:
-    """Selecciona oraciones hasta caer en el rango 240-270 palabras.
+def estimar_segundos(palabras: int, ritmo: float | None = None) -> float:
+    """Duracion estimada a la cadencia de lectura. Estimacion, no medicion."""
+    return round(palabras * 60.0 / cadencia_de_lectura(ritmo), 1)
 
-    Respeta un techo por acto (2.4 palabras por segundo) para que el locutor no
-    tenga que acelerar en el gancho ni dejar silencios en el cierre.
+
+def ritmo_medido(manifest: dict | None) -> float | None:
+    """Velocidad real de la voz ya grabada (palabras por minuto), si existe."""
+    if isinstance(manifest, dict):
+        segundos = float(manifest.get("segundos") or 0)
+        palabras = manifest.get("palabras") or 0
+        if segundos > 0 and palabras and not manifest.get("simulado"):
+            return round(palabras / segundos * 60, 1)
+    return None
+
+
+def techo_palabras(ritmo: float | None = None) -> int:
+    """Palabras que caben en 120 s a esa cadencia. Sin audio, cadencia humana normal."""
+    return int((ritmo or WPM) * DURACION / 60)
+
+
+def cadencia_de_lectura(ritmo: float | None = None) -> float:
+    """Cadencia real de quien lee.
+
+    Un humano grabando su propia voz ronda 130-140 ppm; una sintesis puede ir a
+    240. Si hay audio medido manda el medido; si no, la cadencia humana normal:
+    nunca se escribe un guion que obligue a leer mas rapido de lo que una
+    persona lee.
     """
+    if ritmo and ritmo > 0:
+        return float(ritmo)
+    return float(WPM)
+
+
+def cadencia_tope_acto(ritmo: float | None = None) -> float:
+    """Cadencia maxima admitida dentro de un acto.
+
+    Es la humana un poco por encima (140 ppm) para no dejar un acto sin margen;
+    con audio medido manda el audio. Nunca un numero de palabras por segundo
+    fijo: eso capaba el acto a la mitad cuando la voz iba rapida.
+    """
+    if ritmo and ritmo > 0:
+        return float(ritmo)
+    return float(WPM_MAX_LOCUCION)
+
+
+def objetivo_palabras(ritmo: float | None = None) -> int:
+    """Palabras a las que se apunta: lo que cabe, con un 2 % de colchon, y nunca bajo el minimo."""
+    return max(PALABRAS_MIN, round(techo_palabras(cadencia_de_lectura(ritmo)) * COLCHON_OBJETIVO))
+
+
+def linea_duracion(
+    palabras: int, manifest: dict | None = None, ritmo: float | None = None
+) -> str:
+    """Duracion medida si hay audio; si no, estimacion a cadencia humana normal."""
+    if isinstance(manifest, dict):
+        segundos = float(manifest.get("segundos") or 0)
+        if segundos > 0 and not manifest.get("simulado"):
+            reales = manifest.get("palabras") or palabras
+            ppm = reales / segundos * 60
+            return (
+                f"**Duracion:** {segundos:.2f} s medida en el audio "
+                f"({reales} palabras, {ppm:.1f} ppm)"
+            )
+    tasa = cadencia_de_lectura(ritmo)
+    return (
+        f"**Duracion:** estimada {estimar_segundos(palabras, tasa):.1f} s a "
+        f"{tasa:.0f} ppm (lectura humana normal); se confirma con el audio final"
+    )
+
+
+def _armar_narracion(partes: dict, ritmo: float | None = None) -> dict:
+    """Selecciona oraciones hasta el techo que dicta la voz real.
+
+    Con audio medido (voz humana grabada o sintesis), el techo son las palabras
+    que caben en 120 s a esa cadencia. Sin audio, se usa la cadencia de lectura
+    humana: escribir mas de lo que una persona lee obliga a recortar despues.
+    El tope por acto sale de la misma cadencia, no de una constante: si la voz
+    mide 240 ppm el acto admite lo que cabe a 240 ppm, no la mitad.
+    Nunca se estira la voz.
+    """
+    ritmo = cadencia_de_lectura(ritmo)
+    maximo = techo_palabras(ritmo)
+    objetivo = objetivo_palabras(ritmo)
+    tope_ppm = cadencia_tope_acto(ritmo)
     seleccion = {acto: list(datos["requeridas"]) for acto, datos in partes.items()}
     total = sum(_palabras(o) for oraciones in seleccion.values() for o in oraciones)
-    topes = {acto: int(datos["seconds"] * 2.4) for acto, datos in partes.items()}
+    topes = {acto: int(datos["seconds"] * tope_ppm / 60) for acto, datos in partes.items()}
 
     for acto in ("A1", "A2", "A3", "A4"):
         for oracion in partes[acto]["opcionales"]:
-            if total >= PALABRAS_OBJETIVO:
+            if total >= objetivo:
                 break
             peso = _palabras(oracion)
             actual = sum(_palabras(o) for o in seleccion[acto])
-            if total + peso <= PALABRAS_MAX and actual + peso <= topes[acto]:
+            if total + peso <= maximo and actual + peso <= topes[acto]:
                 seleccion[acto].append(oracion)
                 total += peso
 
@@ -430,7 +513,7 @@ def _armar_narracion(partes: dict) -> dict:
         peso = _palabras(relleno)
         for acto in ("A3", "A4", "A2"):
             actual = sum(_palabras(o) for o in seleccion[acto])
-            if total + peso <= PALABRAS_MAX and actual + peso <= topes[acto]:
+            if total + peso <= maximo and actual + peso <= topes[acto]:
                 seleccion[acto].append(relleno)
                 total += peso
                 break
@@ -438,7 +521,7 @@ def _armar_narracion(partes: dict) -> dict:
     # Si el brief trae una descripcion muy larga, recortar refuerzos y luego
     # oraciones no esenciales (nunca la primera de cada acto).
     for acto in ("A4", "A3", "A2", "A1"):
-        while total > PALABRAS_MAX and len(seleccion[acto]) > 1:
+        while total > maximo and len(seleccion[acto]) > 1:
             total -= _palabras(seleccion[acto].pop())
 
     return {
@@ -522,8 +605,18 @@ def main(argv=None) -> int:
     if not costo:
         print("INFO: budget/budget.json sin total legible. El Acto III no mostrara cifra.")
 
+    manifest = None
+    if MANIFEST_VOZ.is_file():
+        try:
+            manifest = json.loads(MANIFEST_VOZ.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            manifest = None
+    ritmo = ritmo_medido(manifest)
+    # El techo que se publica y se verifica es el mismo con el que se escribe.
+    maximo = techo_palabras(cadencia_de_lectura(ritmo))
+
     partes = _textos_actos(brief, relevantes, costo)
-    acts = _armar_narracion(partes)
+    acts = _armar_narracion(partes, ritmo)
     orden = ["A1", "A2", "A3", "A4"]
     acts = [acts[a] for a in orden]
 
@@ -540,8 +633,8 @@ def main(argv=None) -> int:
     # 1. Generar script.md
     script_md_lines = [
         f"# Guion Oficial de Produccion Audiovisual -- {project}",
-        f"**Rally:** {rally.upper()} | **Duracion:** 120 segundos exactos | "
-        f"**Palabras totales:** {total_words} (Rango optimo: {PALABRAS_MIN}-{PALABRAS_MAX})",
+        f"**Rally:** {rally.upper()} | {linea_duracion(total_words, manifest)} | "
+        f"**Palabras totales:** {total_words} (Techo: {PALABRAS_MIN}-{maximo})",
         f"**Equipo:** {team} | **Ciudad Piloto:** {city} | **Desafio:** {challenge}",
         "",
         "> REGLA DE ORO DE LOS CAMPEONES (2014-2026): El Acto I jamas muestra logos ni nombres de proyecto.",
@@ -565,13 +658,14 @@ def main(argv=None) -> int:
         "- **Impacto Social (20 pts):** Evidenciado en Acto I y cerrado en Acto IV.",
         "- **Prefactibilidad (20 pts):** Demostrado con costos reales y economia circular en Acto III.",
         "- **Viabilidad Tecnica (20 pts):** Diagrama y componentes fisicos/digitales en Acto II.",
-        "- **Calidad (10 pts):** Timing de 120s estricto, audio limpio y visuales coherentes con la paleta de marca.",
+        "- **Calidad (10 pts):** Duracion medida en el audio, <= 120 s, audio limpio y visuales coherentes con la paleta de marca.",
     ])
 
-    if total_words < PALABRAS_MIN or total_words > PALABRAS_MAX:
+    if total_words < PALABRAS_MIN or total_words > maximo:
         print(
-            f"WARN: {total_words} palabras, fuera del rango {PALABRAS_MIN}-{PALABRAS_MAX}. "
-            "Revisa description_one_line y challenge_title en brief.json."
+            f"WARN: {total_words} palabras, fuera del techo {PALABRAS_MIN}-{maximo}"
+            + (f" (voz medida a {ritmo:.1f} ppm)" if ritmo else f" (sin audio: {cadencia_de_lectura():.0f} ppm)")
+            + ". Revisa description_one_line y challenge_title en brief.json."
         )
 
     (script_dir / "script.md").write_text("\n".join(script_md_lines), encoding="utf-8")

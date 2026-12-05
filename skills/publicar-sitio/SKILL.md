@@ -51,6 +51,13 @@ Esta skill **no define** el diseño: lo publica. Las reglas viven en sus dueñas
 6. **Recursos faltantes.** Primero `skills/_comun/recetas-visuales.md`;
    `skills/modelo-3d-blender/SKILL.md` solo para pieza física, con
    `asset_<shotlist_id>_<descripcion>.<ext>`.
+7. **La pieza es el producto.** Abre en la interfaz en uso (datos, gráficos, controles),
+   no en un pitch ni en copy de rally. Dueña: `skills/propuesta-producto/SKILL.md`, ley 8.
+   Una página que abre en un discurso no se publica: se corrige la maqueta.
+8. **Todo sustentado y, si es nacional, con el país adentro.** Cada cifra o frase de la
+   página tiene fuente (`claims.json`, `budget.json`) o marca `[SIMULADO]`. En Rally
+   Nacional, los elementos nacionales de `propuesta-identidad` (motivo, paleta del
+   material, municipio, C$) están presentes y anotados; sin ellos no se captura.
 
 Si una compuerta falla, no se publica: se corrige en la skill dueña, no aquí.
 

@@ -4,7 +4,7 @@
 
 # Rally Studio
 
-**El workbench local donde un rally de innovación se termina.** Trece etapas, dieciséis asistentes y un solo estado compartido: el pautado con conteo de caracteres, el presupuesto con proveedor, el guion de 120 segundos y el render 3D salen del mismo lugar, no de cinco pestañas distintas a las tres de la mañana.
+**El workbench local donde un rally de innovación se termina.** Trece etapas y dieciséis asistentes sobre un solo estado compartido. El pautado con conteo de caracteres, el presupuesto con proveedor, el guion de 120 segundos y el render 3D salen del mismo lugar. No hay cinco pestañas distintas a las tres de la mañana.
 
 <p align="center">
   <img alt="web" src="https://img.shields.io/badge/web-localhost%3A8000-0866F5?style=flat-square&labelColor=0D1B35">
@@ -48,7 +48,7 @@ Cada eslabón deja un archivo verificable, y el sistema cruza las cifras entre e
   <img src="assets/readme/flujo.png" alt="Las trece etapas del rally agrupadas en setup, tesis, producción y cierre" width="100%">
 </div>
 
-La etapa siguiente se abre cuando el entregable existe. Si falta, la app lo dice y no deja avanzar: el pestillo es la rúbrica, no la buena voluntad.
+La etapa siguiente se abre cuando el entregable existe. Si falta, la app lo dice y no deja avanzar. El paso lo abre la rúbrica.
 
 ---
 
@@ -94,7 +94,7 @@ Se invocan a demanda desde `skills/` y se reflejan en `.opencode/skills` y `.age
   <img src="assets/readme/ui-guion.png" alt="Guion de 120 segundos dividido en cuatro actos con reglas del jurado" width="100%">
 </div>
 
-Presupuesto con unidades, precio unitario y enlace de respaldo, sin TIR ni VAN que nadie va a leer. Guion en cuatro actos medido sobre el audio, no sobre la página.
+Presupuesto con unidades, precio unitario y enlace de respaldo, sin TIR ni VAN que nadie va a leer. Guion en cuatro actos medido sobre el audio.
 
 *Proyecto demo `[SIMULADO]`: el reto, la solución y las cifras son de ejemplo. La app, el conteo, el cruce de cifras y el render son reales.*
 
@@ -129,7 +129,7 @@ Rúbricas de los dos certámenes, casos ganadores, claims con fuente, anatomía 
   <img src="assets/readme/cobertura.png" alt="Cobertura del corpus: 363 podios nacionales y 58 internacionales por país, 252 sedes con podio y el desglose de las 41 victorias nicaragüenses por universidad" width="100%">
 </div>
 
-**4.715 sedes** mapeadas, **363 podios nacionales**, **58 internacionales** en diez países y **diez años** de casos. No es una lista de ideas: es lo que ya ganó, con año, equipo y sede.
+**4.715 sedes** mapeadas, **363 podios nacionales**, **58 internacionales** en diez países y **diez años** de casos. Son casos que ya ganaron, con año, equipo y sede.
 
 ---
 
@@ -139,7 +139,7 @@ Rúbricas de los dos certámenes, casos ganadores, claims con fuente, anatomía 
   <img src="assets/readme/blender.png" alt="El nodo de riego: render sólido, despiece por capas y el mismo modelo en el visor web" width="100%">
 </div>
 
-Cada pieza nace de una ficha aprobada —dimensiones desde el BOM, materiales y presupuesto de GPU— y se entrega en tres pasadas sobre la misma malla: **sólido** para vender, **despiece** para mostrar que el interior existe (placas, batería, cableado, prensaestopas) y **visor web** con el GLB exportado: el mismo archivo sirve para el render y para la página. Un render a la vez, con `gpu_lock`, tiers de calidad y `pre_render_check` antes de gastar la tarjeta.
+Cada pieza nace de una ficha aprobada: dimensiones desde el BOM, materiales y presupuesto de GPU. Se entrega en tres pasadas sobre la misma malla: **sólido** para vender, **despiece** para mostrar que el interior existe (placas, batería, cableado, prensaestopas) y **visor web** con el GLB exportado. El mismo archivo sirve para el render y para la página. Un render a la vez, con `gpu_lock`, tiers de calidad y `pre_render_check` antes de gastar la tarjeta.
 
 ---
 
@@ -165,7 +165,7 @@ python arsenal.py check-todo   # antes de subir a SIRLI
   <img src="docs/tunel_seguro.svg" alt="El candado baja y se cierra sobre el túnel entre el teléfono y la computadora del equipo" width="720">
 </div>
 
-El motor se queda en tu computadora —ahí vive la IA de `opencode`, ahí están los datos— y el candado lo pone un túnel de un solo comando. Los teléfonos abren un `https://` normal: no hay que instalar nada ni aceptar avisos de certificado.
+El motor se queda en tu computadora, donde vive la IA de `opencode` y donde están los datos. El candado lo pone un túnel de un solo comando. Los teléfonos abren un `https://` normal: no hay que instalar nada ni aceptar avisos de certificado.
 
 ```powershell
 python scripts/rally_service.py                        # el workbench
@@ -176,12 +176,12 @@ La segunda consola imprime una dirección `https://algo.trycloudflare.com`: esa 
 
 Reglas que el motor respeta aunque llegue por el túnel:
 
-- La **llave maestra sigue siendo solo local**: pedirla desde la dirección pública responde `llave-solo-local` (403). Se entra con ella en la computadora del servidor y de ahí salen las invitaciones.
-- La **IP real del visitante se lee de `X-Forwarded-For`**, pero solo cuando la conexión viene de la propia máquina —donde corre el túnel—; un vecino del WiFi no puede fingir ser local.
-- El **contador de sondas** y el **registro de descargas** siguen viendo a quién hay que anotar.
+- La llave maestra sigue siendo solo local: pedirla desde la dirección pública responde `llave-solo-local` (403). Se entra con ella en la computadora del servidor y de ahí salen las invitaciones.
+- La IP real del visitante se lee de `X-Forwarded-For`, pero solo cuando la conexión viene de la propia máquina, donde corre el túnel; un vecino del WiFi no puede fingir ser local.
+- El contador de sondas y el registro de descargas siguen viendo a quién hay que anotar.
 - Cada persona necesita su usuario aprobado por el admin; el túnel no salta la aprobación.
 
-Si cambias de red (WiFi → datos), la sesión queda atada a la IP anterior: vuelve a entrar con tu clave. Con `RALLY_AI_USER_RATE_LIMIT=20` pones techo al gasto de IA por persona mientras el enlace está abierto.
+Si cambias de red (WiFi → datos), la sesión queda atada a la IP anterior: vuelve a entrar con tu contraseña. Con `RALLY_AI_USER_RATE_LIMIT=20` pones techo al gasto de IA por persona mientras el enlace está abierto.
 
 ---
 
@@ -197,11 +197,11 @@ Si cambias de red (WiFi → datos), la sesión queda atada a la IP anterior: vue
 
 ## Más adentro
 
-- [`DESIGN.md`](DESIGN.md) — el sistema visual (cardless, navy + cobalt, cero emojis).
-- [`PRODUCT.md`](PRODUCT.md) — qué es, para quién y qué no hace.
-- [`docs/INSTALACION_AGENTE.md`](docs/INSTALACION_AGENTE.md) — skills, MCPs y el setup completo.
-- [`docs/MOTOR_SOLUCIONES.md`](docs/MOTOR_SOLUCIONES.md) — de reto a solución con precedentes.
-- [`docs/CAJA_HERRAMIENTAS.md`](docs/CAJA_HERRAMIENTAS.md) — instalar solo lo que la tarea pide.
-- [`knowledge/INDICE.md`](knowledge/INDICE.md) — el mapa del corpus.
+- [`DESIGN.md`](DESIGN.md): el sistema visual (cardless, navy + cobalt, cero emojis).
+- [`PRODUCT.md`](PRODUCT.md): qué es, para quién y qué no hace.
+- [`docs/INSTALACION_AGENTE.md`](docs/INSTALACION_AGENTE.md): skills, MCPs y el setup completo.
+- [`docs/MOTOR_SOLUCIONES.md`](docs/MOTOR_SOLUCIONES.md): de reto a solución con precedentes.
+- [`docs/CAJA_HERRAMIENTAS.md`](docs/CAJA_HERRAMIENTAS.md): instalar solo lo que la tarea pide.
+- [`knowledge/INDICE.md`](knowledge/INDICE.md): el mapa del corpus.
 
 <div align="center"><sub>Rally Studio · se construyó durante un rally, para no volver a improvisar uno.</sub></div>

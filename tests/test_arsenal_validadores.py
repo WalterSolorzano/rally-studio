@@ -75,3 +75,37 @@ def test_check_todo_incluye_los_validadores_y_se_detiene(monkeypatch, capsys):
     assert "Validadores antes de SIRLI" in salida
     assert "falta project_name" in salida
     assert "validadores" in salida
+
+
+class _SubOk:
+    returncode = 0
+
+
+def test_check_todo_lee_el_rally_type_del_brief(monkeypatch, tmp_path, capsys):
+    """H-17: sin --evento, el evento sale de brief.json, no de un 'latam' fijo."""
+    import argparse
+    import json
+
+    brief = tmp_path / "brief.json"
+    brief.write_text(json.dumps({"rally_type": "nacional"}), encoding="utf-8")
+    monkeypatch.setattr(arsenal, "BRIEF", brief)
+    monkeypatch.setattr(arsenal, "cmd_validadores", lambda args: 0)
+    monkeypatch.setattr(arsenal, "cmd_duracion", lambda args: 0)
+    monkeypatch.setattr(arsenal, "cmd_coherencia", lambda args: 0)
+    visto = {}
+
+    def _campo(args):
+        visto["evento"] = args.evento
+        return 0
+
+    monkeypatch.setattr(arsenal, "cmd_campo", _campo)
+    monkeypatch.setattr(arsenal.cobertura_rubrica, "main", lambda argv: 0)
+    monkeypatch.setattr(arsenal.subprocess, "run", lambda *a, **k: _SubOk())
+
+    codigo = arsenal.cmd_todo(argparse.Namespace(
+        archivos=[], guion="g", narracion="n", pautado="p", docx="d",
+        plantilla="t", ignorar="", evento=None, scripts=None,
+    ))
+
+    assert codigo == 0
+    assert visto["evento"] == "nacional"

@@ -361,6 +361,9 @@ def cmd_cobertura(args: argparse.Namespace) -> int:
 
 
 def cmd_todo(args: argparse.Namespace) -> int:
+    if not getattr(args, "evento", None):
+        brief = json.loads(BRIEF.read_text(encoding="utf-8-sig")) if BRIEF.exists() else {}
+        args.evento = brief.get("rally_type") or "latam"
     resultados: dict[str, int] = {}
     print("\n== 0. Validadores antes de SIRLI ==")
     resultados["validadores"] = cmd_validadores(
@@ -397,6 +400,26 @@ def cmd_todo(args: argparse.Namespace) -> int:
                             capture_output=True, text=True).returncode
     print(f"  precios_sin_fuente.py: {'PASA' if codigo == 0 else 'REVISAR'}")
     resultados["precios"] = codigo
+
+    print("\n== 5b. Frases de la shotlist contra la voz ==")
+    for nombre, script in (("shotlist", "shotlist_frases.py"),
+                           ("escena3d", "escena3d_comprensible.py")):
+        ruta = RAIZ / "checks" / script
+        codigo = subprocess.run([sys.executable, str(ruta)], cwd=str(RAIZ),
+                                capture_output=True, text=True).returncode
+        print(f"  {script}: {'PASA' if codigo == 0 else 'REVISAR'}")
+        resultados[nombre] = codigo
+
+    print("\n== 6. Orden de las 13 etapas y bitacora ==")
+    ruta = RAIZ / "scripts" / "verificar_fases.py"
+    salida = subprocess.run([sys.executable, str(ruta)], cwd=str(RAIZ),
+                            capture_output=True, text=True)
+    fallos_fases = [l for l in (getattr(salida, "stdout", "") or "").splitlines()
+                    if l.startswith("FAIL ")]
+    for linea in fallos_fases:
+        print(f"  {linea}")
+    print(f"  verificar_fases.py: {'PASA' if salida.returncode == 0 else 'REVISAR'}")
+    resultados["fases"] = salida.returncode
 
     print("\n== RESUMEN ==")
     for nombre, codigo in resultados.items():
@@ -498,7 +521,8 @@ def construir_parser() -> argparse.ArgumentParser:
     p.add_argument("--pautado", default="docs/pautado_draft.docx")
     p.add_argument("--docx", default="docs/pautado_draft.docx")
     p.add_argument("--plantilla", default="plantillas/pautado_template.docx")
-    p.add_argument("--evento", choices=["latam", "nacional"], default="latam")
+    p.add_argument("--evento", choices=["latam", "nacional"], default=None,
+                   help="Por defecto, el rally_type de brief.json")
     p.add_argument("--ignorar", default="")
     p.set_defaults(func=cmd_todo)
 

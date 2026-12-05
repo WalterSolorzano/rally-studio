@@ -33,6 +33,19 @@ sale de ahí con `python scripts/verificar_producto.py`.
    tiempo, se caen primero los descartables declarados, no la calidad de lo que queda.
 7. **Nada de datos inventados.** Las cifras salen de `research/claims.json`; lo simulado se
    marca `[SIMULADO]` fuera del área de captura.
+8. **La pieza es el producto, no un pitch.** Lo que el jurado ve es la interfaz que
+   resolvemos: tablero, consola, monitor. Recolecta los datos del caso (sensores, pedidos,
+   equipos), los muestra (gráficos, tablas, estados, modelos) y deja actuar (controles,
+   alarmas, umbrales). Nada de copy de rally ni párrafos que expliquen el problema: el
+   problema se ve en lo que el tablero mide. Si el tipo declarado es `landing`, se admite
+   una portada breve, pero igual debe abrir en la interfaz en uso, no en un discurso.
+   **Todo lo que muestra está sustentado**: cada cifra viene de `research/claims.json` o
+   `budget/budget.json`, o va marcada `[SIMULADO]`; cada texto se puede rastrear a una
+   fuente. Nada decorativo que no signifique algo.
+9. **En Rally Nacional, el país se ve.** Si `rally_type` es `nacional`, la pieza lleva los
+   elementos nacionales que fija `propuesta-identidad` (motivo, paleta del material, tipo,
+   municipio, C$): al menos tres, justificados en la ficha. Una tienda de artesanías con
+   estética SaaS extranjera no se aprueba.
 
 ## Compuertas (no se abre la siguiente sin cerrar la anterior)
 
@@ -42,7 +55,10 @@ exacta de campos vacíos. No propongas nada.
 
 ### G1 · Alcance (qué entra y qué no)
 Pregunta como máximo 10 cosas, en una sola tanda, cada una con opciones y la recomendada
-primero. Como mínimo: tipo de pieza, plataforma, protagonista y qué dos módulos son core.
+primero. Como mínimo: tipo de pieza, plataforma, protagonista, qué dos módulos son core,
+qué datos recibe la pieza (sensores, pedidos, equipos, lecturas) y qué controles ofrece
+(umbrales, alarmas, acciones). Las cifras que muestre el tablero salen de
+`research/claims.json` o van marcadas como simuladas; la pieza no explica el reto, lo mide.
 
 Propón el corte:
 
@@ -57,9 +73,11 @@ El humano responde **Apruebo** / **Cambia** / **Simplifica** / **Decide tú**.
 
 ### G2 · Maqueta
 Un solo HTML estático, sin build, con la identidad aprobada y datos `[SIMULADO]`:
+la maqueta **abre en el producto en uso** (tablero con sus datos, gráficos y controles),
 protagonista dominante en la primera pantalla, ≤3 pantallas, estados visibles, sin hex
-literal, sin familias del motor. Se sirve al buzón y se aprueba mirándola (captura real en
-`audit/`). Sin captura no hay aprobación.
+literal, sin familias del motor. Nada de portada de marketing ni de texto que explique el
+reto: si el tablero no se entiende solo, el diseño está mal. Se sirve al buzón y se aprueba
+mirándola (captura real en `audit/`). Sin captura no hay aprobación.
 
 ```bash
 python scripts/bajar_fuentes.py                         # woff2 locales, una vez

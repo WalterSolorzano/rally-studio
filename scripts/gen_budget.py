@@ -280,28 +280,34 @@ def main(argv=None):
     for i, it in enumerate(items, 1):
         curr_row = row_start + i - 1
         units = float(it.get("units", 1))
-        unit_cost = costo_unitario(it, ctx)
-        if unit_cost is None:
+        pendiente = "PENDIENTE_VERIFICACION" in str(it.get("nota", ""))
+        unit_cost = None if pendiente else costo_unitario(it, ctx)
+        if not pendiente and unit_cost is None:
             print(
                 f"ERROR: '{it.get('element', f'Item {i}')}' no tiene costo en "
                 f"{ctx['etiqueta']}. Agrega unit_cost_usd"
                 + (" o define exchange_rate_bcn." if ctx['code'] == "NIO" else ".")
             )
             sys.exit(1)
-        subtotal = round(units * unit_cost, 2)
-        total_general += subtotal
+        subtotal = None if pendiente else round(units * unit_cost, 2)
+        if subtotal is not None:
+            total_general += subtotal
 
         ws.cell(row=curr_row, column=1, value=i).alignment = align_center
         ws.cell(row=curr_row, column=2, value=it.get("element", "")).alignment = align_left
         ws.cell(row=curr_row, column=3, value=it.get("description", "")).alignment = align_left
         ws.cell(row=curr_row, column=4, value=units).alignment = align_center
-        c_unit = ws.cell(row=curr_row, column=5, value=unit_cost)
+        c_unit = ws.cell(row=curr_row, column=5,
+                         value="Por cotizar" if pendiente else unit_cost)
         c_unit.alignment = align_center
-        c_unit.number_format = numero_excel(ctx)
-        
-        c_sub = ws.cell(row=curr_row, column=6, value=subtotal)
+        if not pendiente:
+            c_unit.number_format = numero_excel(ctx)
+
+        c_sub = ws.cell(row=curr_row, column=6,
+                        value="Por cotizar" if pendiente else subtotal)
         c_sub.alignment = align_center
-        c_sub.number_format = numero_excel(ctx)
+        if not pendiente:
+            c_sub.number_format = numero_excel(ctx)
         
         ws.cell(row=curr_row, column=7, value=it.get("tipo") or it.get("category", "")).alignment = align_center
         ws.cell(row=curr_row, column=8, value=it.get("url", "")).alignment = align_left

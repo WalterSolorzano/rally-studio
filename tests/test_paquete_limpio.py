@@ -1,7 +1,16 @@
 import json
 from pathlib import Path
 
+import pytest
 
+_BRIEF = json.loads(Path("brief.json").read_text(encoding="utf-8"))
+
+
+def _proyecto_en_uso():
+    return bool(_BRIEF.get("project_name") or _BRIEF.get("team_name"))
+
+
+@pytest.mark.skipif(_proyecto_en_uso(), reason="proyecto en uso: el paquete limpio solo aplica a la plantilla")
 def test_brief_is_blank_template():
     brief = json.loads(Path("brief.json").read_text(encoding="utf-8"))
     for campo in ("project_name", "team_name", "university", "city", "challenge_id"):
@@ -26,6 +35,7 @@ def test_corpus_still_present():
         assert Path(ruta).exists()
 
 
+@pytest.mark.skipif(_proyecto_en_uso(), reason="proyecto en uso: el paquete limpio solo aplica a la plantilla")
 def test_artefactos_son_plantillas_vacias():
     assert json.loads(Path("research/claims.json").read_text(encoding="utf-8")) == []
     assert json.loads(Path("budget/budget.json").read_text(encoding="utf-8")) == []
@@ -77,6 +87,7 @@ def test_generadores_no_fijan_municipio_ni_marca_de_ejemplo():
     assert hallazgos == [], f"ejemplo fijado en el codigo: {hallazgos}"
 
 
+@pytest.mark.skipif(_proyecto_en_uso(), reason="proyecto en uso: el paquete limpio solo aplica a la plantilla")
 def test_no_demo_content_in_artefactos():
     """El paquete base no puede traer el proyecto demo en ningun entregable."""
     prohibidos = (

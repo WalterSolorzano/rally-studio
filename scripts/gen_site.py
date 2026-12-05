@@ -23,6 +23,7 @@ SALIDA = RAIZ / "site" / "index.html"
 PLANTILLAS = RAIZ / "scripts" / "templates"
 MOCK = RAIZ / "site" / "mock_data.json"
 TIPOS = ("landing", "app-movil", "web-app", "pieza-3d")
+MARCA = "<!-- generado por gen_site.py: se puede regenerar -->"
 PLANTILLA_LANDING = (PLANTILLAS / "landing" / "pagina.html").read_text(encoding="utf-8")
 
 CONECTORES = {
@@ -117,12 +118,19 @@ def tabla_costos(presupuesto) -> str:
         if not concepto:
             continue
         unidades = fila.get("units")
-        costo = (fila.get("unit_cost") or fila.get("unit_cost_usd")
-                 or fila.get("unit_cost_nio") or fila.get("total") or "")
-        if costo and fila.get("unit_cost_nio"):
-            costo = "%s C$" % costo
-        elif costo and fila.get("unit_cost_usd"):
-            costo = "%s USD" % costo
+        costo = fila.get("unit_cost_nio")
+        if costo in (None, ""):
+            costo = fila.get("unit_cost_usd")
+            sufijo = " USD"
+        else:
+            sufijo = " C$"
+        if costo in (None, ""):
+            costo = fila.get("unit_cost") or fila.get("total") or ""
+            sufijo = ""
+        if isinstance(costo, float) and costo.is_integer():
+            costo = int(costo)
+        if costo != "":
+            costo = "%s%s" % (costo, sufijo)
         partes = []
         if unidades:
             partes.append("%sx" % unidades)
@@ -207,7 +215,7 @@ def construir(brief: dict, claims: list[dict], presupuesto) -> str:
     # leería el diagnóstico dos veces.
     # La promesa es la frase del proyecto, no un recorte: cortar la solucion a
     # 14 palabras dejaba titulares cojos ("Un taller de barrio recibe los motores").
-    promesa = frase(brief.get("description_one_line") or "", 18) or frase(solucion_txt, 18)
+    promesa = frase(brief.get("description_one_line") or "", 30) or frase(solucion_txt, 30)
     if not promesa:
         promesa = ("%s en %s" % (sector, ciudad)).strip() if (sector or ciudad) else ""
     if not promesa:
@@ -452,6 +460,14 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     utf8()
     brief = cargar(BRIEF, {}) or {}
+    if (
+        args.tipo == "landing"
+        and SALIDA.exists()
+        and MARCA not in SALIDA.read_text(encoding="utf-8", errors="replace")
+    ):
+        # Una pieza hecha a mano no se pisa con la plantilla de 6 bloques.
+        print("ALTO: site/index.html existe y no lo genero gen_site.py; se queda como esta.")
+        return 1
     if args.tipo != "landing":
         MOCK.parent.mkdir(parents=True, exist_ok=True)
         MOCK.write_text(
@@ -486,7 +502,7 @@ def main(argv=None) -> int:
     presupuesto = cargar(BUDGET, [])
     html_final = construir(brief, claims, presupuesto)
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
-    SALIDA.write_text(html_final, encoding="utf-8")
+    SALIDA.write_text(MARCA + "\n" + html_final, encoding="utf-8")
     MOCK.write_text(
         json.dumps(datos_mock(brief), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

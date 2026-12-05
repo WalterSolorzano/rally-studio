@@ -206,6 +206,10 @@
   #papel .cuadro{font-size:9.7pt;line-height:1.42;border-left:2px solid #dce7f5;padding:1px 0 1px 8px;
     margin:0 0 6px;break-inside:avoid}
   #papel .cuadro.mudo{border-left-color:#eef2f8;color:#cbd5e1}
+  #papel .cue{display:block;font:6.3pt/1.5 var(--mono);letter-spacing:.06em;
+    text-transform:uppercase;color:#8fa0b8;margin-bottom:2px}
+  #papel .cue.f-alta{color:#0866F5}
+  #papel .cue.f-baja{color:#b45309}
   #papel .vacio{display:block;font:6.6pt var(--mono);color:#94a3b8;border:1px dashed #cbd5e1;
     text-align:center;padding:20px 0;width:100%}
   #papel .foot{margin-top:12px;border-top:1px solid #dce7f5;padding-top:5px;
@@ -478,7 +482,15 @@ function pintarPapel() {
     const frases = txt ? txt.split(/(?<=[.!?])\s+/).filter(Boolean) : [];
     const mapa = repartir(frases, tomas.length ? tomas[0].start : w.ini,
       tomas.length ? tomas[tomas.length - 1].end : w.fin, tomas);
-    const caja = f => '<div class="cuadro">' + esc(f) + "</div>";
+    const entrega = DATA.entrega || {};
+    const pista = f => {
+      const g = (entrega[a.id] || []).filter(x => x.frase === f)[0];
+      if (!g) return "";
+      const nombres = { alta: "fuerte", media: "media", baja: "baja" };
+      const extra = " · pausa " + g.pausa.toFixed(1) + " s" + (g.respira ? " · respira" : "");
+      return '<span class="cue f-' + g.fuerza + '">' + nombres[g.fuerza] + extra + "</span>";
+    };
+    const caja = f => '<div class="cuadro">' + pista(f) + esc(f) + "</div>";
 
     let cuerpo = "";
     if (tomas.length) {

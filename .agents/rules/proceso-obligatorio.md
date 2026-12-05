@@ -197,6 +197,14 @@ hereda es la disciplina con la que se aplica la identidad propia.
    como remate, y artefactos de copiar y pegar (`utm_source=chatgpt`, `turn0search`).
    Un renglón con dato, cifra o nombre propio reemplaza al adjetivo; si no hay dato, se
    escribe el hecho sin valoración.
+10. **Animación sin salida.** Toda pieza se planifica dos veces: la lista de lo que entra con
+    su segundo y la lista de lo que sale con el suyo. Si la segunda está vacía, la pieza no
+    está terminada: está esperando. Toda entrada ocurre en el primer tercio; entre dos
+    entradas consecutivas hay 0,10–0,22 s (0,26–0,30 s si son seis elementos); un hueco de
+    más de 0,4 s sin que se construya algo es una espera y se corrige; ninguna etiqueta queda
+    quieta más de 2,5 s; el reposo final dura 0,35–0,50 s con el último y el penúltimo
+    fotograma idénticos. La duración se ata a los hechos, nunca al gusto: un clip más largo
+    que su contenido es un clip con espera.
 
 ## 4. Subagentes obligatorios
 
